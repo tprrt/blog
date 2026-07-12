@@ -8,7 +8,7 @@ A Static Micro-ECS for the Game Boy Advance
 :category: gamedev
 :slug: static-ecs-no-heap-retro-platforms
 :authors: tperrot
-:summary: How framer-engine's Entity Component System works on hardware
+:summary: How my game engine's Entity Component System works on hardware
     with no operating system, no virtual memory and no malloc(), and two
     bugs the design caught before they shipped.
 :lang: en
@@ -18,15 +18,20 @@ Introduction
 ============
 
 The `previous article <gba-performance-article_>`_ was about squeezing cycles
-out of framer-engine's GBA renderer. This one covers what has to be settled
+out of the engine's GBA renderer. This one covers what has to be settled
 before that work is possible: how to run an Entity Component System, the
 pattern the engine is built around, on a console with 32KB of fast RAM, 256KB
 of slow RAM, no operating system and no usable ``malloc()``.
 
-`framer-engine`_ answers with a second, much smaller ECS implementation behind
+The engine answers with a second, much smaller ECS implementation behind
 the same interface as the desktop one. Component definitions, systems and
 queries are identical between a PC build and a GBA build. Only one file
 differs: which ``world.c`` is linked.
+
+.. note::
+
+   The engine is a personal side project. Its source code will be
+   published once it is mature enough.
 
 Two ECS backends, one interface
 =================================
@@ -48,25 +53,25 @@ instead of to Flecs:
 .. code-block:: c
 
     /* Entities */
-    static bool s_alive[FRAMER_STATIC_MAX_ENTITIES];
-    static uint64_t s_comp_mask[FRAMER_STATIC_MAX_ENTITIES];
+    static bool s_alive[STATIC_MAX_ENTITIES];
+    static uint64_t s_comp_mask[STATIC_MAX_ENTITIES];
 
     /* Component data store: row = component slot, column = entity slot.
-     * Each entity slot is FRAMER_STATIC_MAX_COMPONENT_SIZE bytes wide. */
-    static uint8_t s_store[FRAMER_STATIC_MAX_COMPONENTS]
-                           [FRAMER_STATIC_MAX_ENTITIES *
-                            FRAMER_STATIC_MAX_COMPONENT_SIZE];
+     * Each entity slot is STATIC_MAX_COMPONENT_SIZE bytes wide. */
+    static uint8_t s_store[STATIC_MAX_COMPONENTS]
+                           [STATIC_MAX_ENTITIES *
+                            STATIC_MAX_COMPONENT_SIZE];
 
 Every array is a fixed-size global sized by compile-time constants. Nothing in
 this file can fail by running out of memory unpredictably. It can only run out
 of *array slots*, a number known before the program starts.
 
-Both backends sit behind the same ``include/framer/ecs.h``: ``framer_world_t``,
-``framer_component_register()``, ``framer_query_create()``,
-``framer_system_register()`` and the ``FRAMER_GET``/``FRAMER_SET``/
-``FRAMER_FIELD`` macros. A component defined with
-``FRAMER_COMPONENT_DEFINE(Velocity)`` and a system registered with
-``framer_system_register()`` compile and run unchanged on either. A single Meson
+Both backends sit behind the same ``include/ecs.h``: ``world_t``,
+``component_register()``, ``query_create()``,
+``system_register()`` and the ``GET``/``SET``/
+``FIELD`` macros. A component defined with
+``COMPONENT_DEFINE(Velocity)`` and a system registered with
+``system_register()`` compile and run unchanged on either. A single Meson
 option selects the backend, ``-Decs=flecs`` or ``-Decs=static``. GBA's cross
 file pins it to ``static`` because Flecs needs an OS, and the build refuses to
 configure otherwise.
@@ -75,15 +80,15 @@ Entities are array slots
 ========================================
 
 An entity here is a 1-based index into those parallel arrays.
-``framer_entity_create()`` claims the lowest dead slot, first-fit:
+``entity_create()`` claims the lowest dead slot, first-fit:
 
 .. code-block:: c
 
-    framer_entity_t framer_entity_create(framer_world_t *world)
+    entity_t entity_create(world_t *world)
     {
         int i;
 
-        for (i = 0; i < FRAMER_STATIC_MAX_ENTITIES; i++) {
+        for (i = 0; i < STATIC_MAX_ENTITIES; i++) {
             if (!s_alive[i]) {
                 s_alive[i] = true;
                 s_comp_mask[i] = 0;
@@ -107,18 +112,18 @@ Components: a bitmask and a flat array
 =========================================
 
 Each entity slot carries one ``uint64_t`` bitmask with one bit per registered
-component type. ``framer_component_set()`` is a ``memcpy`` into a fixed-stride
+component type. ``component_set()`` is a ``memcpy`` into a fixed-stride
 row of ``s_store`` plus a bit set:
 
 .. code-block:: c
 
-    void framer_component_set(framer_world_t *world, framer_entity_t e,
-                              framer_id_t id, const void *data)
+    void component_set(world_t *world, entity_t e,
+                       id_t id, const void *data)
     {
         int ei = EIDX(e);
         int ci = cidx(id);
         /* ...bounds and liveness checks elided... */
-        memcpy(&s_store[ci][ei * FRAMER_STATIC_MAX_COMPONENT_SIZE], data,
+        memcpy(&s_store[ci][ei * STATIC_MAX_COMPONENT_SIZE], data,
                s_comp[ci].size);
         s_comp_mask[ei] |= ((uint64_t)1u << ci);
         s_any_mask |= ((uint64_t)1u << ci);
@@ -134,11 +139,11 @@ A silent NULL deref vs. a loud abort()
 ====================================================
 
 The most important property of this backend is what happens when a limit is
-hit. ``framer_component_register()`` originally returned 0 when a component
+hit. ``component_register()`` originally returned 0 when a component
 was too big or the registry was full, like the rest of the API. A 0 component
-id then does damage downstream: ``framer_query_create()`` skips it when
+id then does damage downstream: ``query_create()`` skips it when
 building the mask, and the system that registered the query calls
-``FRAMER_FIELD()`` on a field that was dropped, dereferencing NULL on its next
+``FIELD()`` on a field that was dropped, dereferencing NULL on its next
 matching entity. This happened on a real GBA build: a ``Text`` component of 288
 bytes against a 64-byte cap, and 17 component types against a cap of 12. The
 crash was a NULL-pointer SIGSEGV inside a render system, two layers away from
@@ -148,12 +153,12 @@ The fix removes the silent path:
 
 .. code-block:: c
 
-    if (size > FRAMER_STATIC_MAX_COMPONENT_SIZE) {
+    if (size > STATIC_MAX_COMPONENT_SIZE) {
         fprintf(stderr,
-            "framer_component_register: \"%s\" is %lu bytes, "
-            "exceeding FRAMER_STATIC_MAX_COMPONENT_SIZE (%d)\n",
+            "component_register: \"%s\" is %lu bytes, "
+            "exceeding STATIC_MAX_COMPONENT_SIZE (%d)\n",
             name ? name : "?", (unsigned long)size,
-            (int)FRAMER_STATIC_MAX_COMPONENT_SIZE);
+            (int)STATIC_MAX_COMPONENT_SIZE);
         abort();
     }
 
@@ -172,8 +177,8 @@ cap exists.
 Sizing the pools, and a second silent-failure bug
 ====================================================
 
-Each target's ``meson.build`` picks ``FRAMER_STATIC_MAX_COMPONENTS``,
-``FRAMER_STATIC_MAX_ENTITIES`` and ``FRAMER_STATIC_MAX_COMPONENT_SIZE`` for
+Each target's ``meson.build`` picks ``STATIC_MAX_COMPONENTS``,
+``STATIC_MAX_ENTITIES`` and ``STATIC_MAX_COMPONENT_SIZE`` for
 that platform. No universal default fits, because the engine registers its full
 set of core components (``Transform``, ``Velocity``, ``Sprite``, ``Light``,
 ``Text``, ``Camera`` and so on, 19 today) regardless of what an example uses:
@@ -181,9 +186,9 @@ set of core components (``Transform``, ``Velocity``, ``Sprite``, ``Light``,
 .. code-block:: text
 
     # Embedded (system == 'none'):
-    -DFRAMER_STATIC_MAX_COMPONENTS=19
-    -DFRAMER_STATIC_MAX_ENTITIES=96
-    -DFRAMER_STATIC_MAX_COMPONENT_SIZE=64
+    -DSTATIC_MAX_COMPONENTS=19
+    -DSTATIC_MAX_ENTITIES=96
+    -DSTATIC_MAX_COMPONENT_SIZE=64
 
 ``MAX_ENTITIES=96`` has its own bug behind it. Each *registered component type*,
 not each entity created, reserves one sentinel slot from the same entity pool,
@@ -191,7 +196,7 @@ so the entities available to a scene are ``MAX_ENTITIES`` minus the number of
 component types. At ``MAX_ENTITIES=64`` and 19 components that left 45 usable
 slots, enough for `examples/simple_cube` but one short of
 `examples/input_tester`'s 48 (47 on-screen panel entities plus a camera). The
-failure was silent again: ``framer_entity_create()`` returned 0 once the pool
+failure was silent again: ``entity_create()`` returned 0 once the pool
 filled, and the caller wanting one more entity for a gamepad-axis label never
 got it. The text did not appear and nothing in the logs said why. Raising the
 cap to 96 (77 free after the 19 sentinels) fixed it. On GBA that costs about
@@ -207,14 +212,14 @@ IWRAM, and zero-initialized by the startup code at no ROM cost:
 .. code-block:: c
 
     #ifdef GBA
-    #define _FRAMER_STORE_ATTR __attribute__((section(".sbss")))
+    #define _STORE_ATTR __attribute__((section(".sbss")))
     #else
-    #define _FRAMER_STORE_ATTR
+    #define _STORE_ATTR
     #endif
 
-    static uint8_t _FRAMER_STORE_ATTR
-        s_store[FRAMER_STATIC_MAX_COMPONENTS]
-               [FRAMER_STATIC_MAX_ENTITIES * FRAMER_STATIC_MAX_COMPONENT_SIZE];
+    static uint8_t _STORE_ATTR
+        s_store[STATIC_MAX_COMPONENTS]
+               [STATIC_MAX_ENTITIES * STATIC_MAX_COMPONENT_SIZE];
 
 Everything else (alive flags, masks, the per-frame iterator's entity list) is
 small enough for IWRAM, the GBA's fast 32KB memory, where the CPU wants its
@@ -225,7 +230,7 @@ rechecking whenever the component count grows, as the 96-entity change did.
 The scan loop
 ========================
 
-``framer_world_progress()`` walks every registered system in phase order and,
+``world_progress()`` walks every registered system in phase order and,
 for each, scans entity slots up to the high-water mark (``s_entity_high``, one
 past the highest slot any entity or component sentinel has occupied) looking
 for bitmask matches. The sticky ``s_any_mask`` check skips the scan entirely
@@ -266,6 +271,5 @@ more RAM and a real GPU but still no OS and no desktop heap. I expect them to
 use this static backend with much larger pool constants, not Flecs and not a
 third ECS. Whether that holds on a real PS1 build is for a later article.
 
-.. _framer-engine: https://github.com/tprrt/framer-engine
 .. _Flecs: https://github.com/SanderMertens/flecs
-.. _gba-performance-article: https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html
+.. _gba-performance-article: https://tprrt.tupi.fr/gba-performance-optimization.html
