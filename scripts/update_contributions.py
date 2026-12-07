@@ -423,13 +423,20 @@ def main():
         "--check",
         action="store_true",
         help="report outdated counts without writing; exit non-zero if any"
-        " count is outdated or could not be checked",
+        " count is outdated, lower or could not be checked",
+    )
+    parser.add_argument(
+        "--allow-decrease",
+        action="store_true",
+        help="write counts that went down; by default they are reported and"
+        " kept, since a drop is more often an API failure than a real loss",
     )
     args = parser.parse_args()
 
     lines = args.file.read_text(encoding="utf-8").split("\n")
     changes = []
     skipped = []
+    lowered = []
 
     for items in rows(lines):
         if len(items) < 3:
@@ -455,18 +462,23 @@ def main():
         old = int(count_value) if count_value.strip().isdigit() else None
         if old == count:
             continue
+        if old is not None and count < old and not args.allow_decrease:
+            lowered.append((name, old, count))
+            continue
         indent = ITEM_RE.match(lines[count_line]).group(1)
         changes.append((name, count_value, count))
         lines[count_line] = f"{indent}- {count}"
 
     for name, old, new in changes:
         print(f"{name}: {old} -> {new}")
+    for name, old, new in lowered:
+        print(f"{name}: {old} -> {new} not written, use --allow-decrease")
     if skipped:
         print(f"Not checked ({len(skipped)}): {', '.join(skipped)}")
-    elif not changes:
+    elif not changes and not lowered:
         print("Counts are up to date.")
     if args.check:
-        return 1 if changes or skipped else 0
+        return 1 if changes or skipped or lowered else 0
     if changes:
         args.file.write_text("\n".join(lines), encoding="utf-8")
         print(f"Updated {args.file}")
