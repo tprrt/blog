@@ -16,6 +16,7 @@ script falls back to `gh auth token` if the GitHub CLI is installed.
 """
 
 import argparse
+import datetime
 import functools
 import json
 import os
@@ -480,6 +481,8 @@ def main():
     if args.check:
         return 1 if changes or skipped or lowered else 0
     if changes:
+        stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        lines = [f":modified: {stamp}" if l.startswith(":modified:") else l for l in lines]
         args.file.write_text("\n".join(lines), encoding="utf-8")
         print(f"Updated {args.file}")
     return 0
