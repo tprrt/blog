@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Refresh the contribution counts in content/pages/contributions.rst.
 
-Counts are read from each project's own forge. On GitHub and cgit a
-contribution is a commit authored, signed off or co-authored by Thomas
-Perrot; on GitLab it is a merge request, on Patchwork a submitted patch and
-on MediaWiki an edit. Run it from anywhere:
+Only contributions that landed are counted: commits on the main branch
+(GitHub, GitLab, cgit), accepted patches (Patchwork) and edits (MediaWiki).
+A commit is matched by author, by Signed-off-by or Co-authored-by trailer,
+or, on GitHub and GitLab, by coming from a merged pull or merge request,
+since some projects rewrite the author or drop trailers on merge. Run it
+from anywhere:
 
     python3 scripts/update_contributions.py
     python3 scripts/update_contributions.py --check
@@ -14,6 +16,7 @@ script falls back to `gh auth token` if the GitHub CLI is installed.
 """
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -66,6 +69,21 @@ def fetch(url, headers=None):
     return body, response_headers
 
 
+def retry_delay(error):
+    """Seconds to wait before retrying a rate-limited request."""
+    headers = error.headers
+    try:
+        return float(headers.get("Retry-After"))
+    except (TypeError, ValueError):
+        pass
+    if headers.get("X-RateLimit-Remaining") == "0":
+        try:
+            return float(headers.get("X-RateLimit-Reset")) - time.time() + 1
+        except (TypeError, ValueError):
+            pass
+    return 15
+
+
 def fetch_retry(url, headers=None, attempts=5):
     for attempt in range(attempts):
         try:
@@ -73,11 +91,7 @@ def fetch_retry(url, headers=None, attempts=5):
         except urllib.error.HTTPError as error:
             if error.code not in (403, 429) or attempt + 1 == attempts:
                 raise
-            try:
-                delay = float(error.headers.get("Retry-After") or 15)
-            except ValueError:
-                delay = 15
-            time.sleep(min(delay, 60))
+            time.sleep(min(max(retry_delay(error), 1), 70))
 
 
 def with_param(url, name, value):
@@ -96,20 +110,13 @@ def next_link(headers):
     return None
 
 
-def json_pages(url, headers=None):
-    total = 0
-    while url:
-        body, response_headers = fetch_retry(url, headers)
-        data = json.loads(body)
-        if not isinstance(data, list):
-            raise ValueError(f"unexpected API response from {url}")
-        total += len(data)
-        url = next_link(response_headers)
-    return total
+def fetch_json(url, headers=None):
+    body, _ = fetch_retry(url, headers)
+    return json.loads(body)
 
 
-def json_sha_pages(url, headers=None):
-    shas = set()
+def json_items(url, headers=None):
+    """Yield the items of a paginated list or search API."""
     while url:
         body, response_headers = fetch_retry(url, headers)
         data = json.loads(body)
@@ -118,14 +125,28 @@ def json_sha_pages(url, headers=None):
                 raise ValueError(f"unexpected API response from {url}")
             if data.get("incomplete_results"):
                 raise ValueError(f"incomplete search results from {url}")
-            items = data["items"]
-        else:
-            items = data
-        shas.update(item["sha"] for item in items)
+            data = data["items"]
+        elif not isinstance(data, list):
+            raise ValueError(f"unexpected API response from {url}")
+        yield from data
         url = next_link(response_headers)
-    return shas
 
 
+def subject(message):
+    """First line of a commit message, without GitHub's " (#123)" suffix."""
+    line = (message or "").strip().split("\n", 1)[0].strip()
+    return re.sub(r"\s*\(#\d+\)$", "", line)
+
+
+def merge_count(direct, landed):
+    """Commits matched by SHA, plus merged-request commits matched by subject.
+
+    Rebasing or squashing on merge changes SHAs, so subjects are compared.
+    """
+    return len(direct) + len(landed - set(direct.values()))
+
+
+@functools.lru_cache(maxsize=None)
 def github_headers():
     token = os.environ.get("GITHUB_TOKEN")
     if not token and shutil.which("gh"):
@@ -139,23 +160,61 @@ def github_headers():
     return headers
 
 
-def github_search(repo, phrase):
-    query = f'repo:{repo} "{phrase}: {AUTHOR_NAME}"'
-    url = "https://api.github.com/search/commits?" + urllib.parse.urlencode(
+def github_search(endpoint, query):
+    url = f"https://api.github.com/search/{endpoint}?" + urllib.parse.urlencode(
         {"q": query, "per_page": 100}
     )
-    return json_sha_pages(url, github_headers())
+    return json_items(url, github_headers())
 
 
-def github_union(repo):
-    url = (
+def github_pr_subjects(repo, number):
+    """Subjects of this author's commits a merged pull request landed.
+
+    A pull request can carry other people's commits, so those are dropped.
+    """
+    api = f"https://api.github.com/repos/{repo}"
+    headers = github_headers()
+    pull = fetch_json(f"{api}/pulls/{number}", headers)
+    merged = fetch_json(f"{api}/commits/{pull['merge_commit_sha']}", headers)
+    commits = list(json_items(f"{api}/pulls/{number}/commits?per_page=100", headers))
+    subjects = {subject(c["commit"]["message"]) for c in commits}
+    own = {
+        subject(c["commit"]["message"])
+        for c in commits
+        if (c.get("author") or {}).get("login") == GITHUB_USER
+        or c["commit"]["author"]["name"] == AUTHOR_NAME
+    }
+    if len(merged["parents"]) == 1 and (
+        pull["commits"] == 1 or subject(merged["commit"]["message"]) not in subjects
+    ):
+        # Squash merge: one commit landed, titled after the pull request.
+        return {subject(merged["commit"]["message"])}
+    return own
+
+
+def github_count(url):
+    """Default-branch commits by author, by trailer, or from a merged PR.
+
+    The merged-PR source catches projects that rewrite the author and drop
+    the trailers when they merge.
+    """
+    repo = github_repo(url)
+    if not repo:
+        return None
+    commits = json_items(
         f"https://api.github.com/repos/{repo}/commits"
-        f"?author={urllib.parse.quote(GITHUB_USER)}&per_page=100"
+        f"?author={urllib.parse.quote(GITHUB_USER)}&per_page=100",
+        github_headers(),
     )
-    shas = json_sha_pages(url, github_headers())
+    direct = {c["sha"]: subject(c["commit"]["message"]) for c in commits}
     for trailer in TRAILERS:
-        shas |= github_search(repo, trailer)
-    return len(shas)
+        found = github_search("commits", f'repo:{repo} "{trailer}: {AUTHOR_NAME}"')
+        direct.update((c["sha"], subject(c["commit"]["message"])) for c in found)
+    landed = set()
+    pulls = github_search("issues", f"repo:{repo} is:pr is:merged author:{GITHUB_USER}")
+    for pull in pulls:
+        landed |= github_pr_subjects(repo, pull["number"])
+    return merge_count(direct, landed)
 
 
 def github_repo(url):
@@ -168,32 +227,49 @@ def github_repo(url):
     return "/".join(parts[:2]) if len(parts) >= 2 else None
 
 
-def github_count(url):
-    repo = github_repo(url)
-    return github_union(repo) if repo else None
-
-
 def gitlab_count(url):
+    """Default-branch commits by author or from a merged merge request."""
     parsed = urllib.parse.urlsplit(url)
     project = parsed.path.split("/-/", 1)[0].strip("/")
     query = urllib.parse.parse_qs(parsed.query)
     author = query.get("author_username", [None])[0]
     if not project or not author:
         return None
-    api = (
-        "https://gitlab.com/api/v4/projects/"
-        f"{urllib.parse.quote(project, safe='')}/merge_requests"
-        f"?author_username={urllib.parse.quote(author)}"
-        "&scope=all&state=all&per_page=100"
-    )
+    api = f"https://gitlab.com/api/v4/projects/{urllib.parse.quote(project, safe='')}"
     headers = {}
     token = os.environ.get("GITLAB_TOKEN")
     if token:
         headers["PRIVATE-TOKEN"] = token
-    return json_pages(api, headers)
+    commits = json_items(
+        f"{api}/repository/commits?author={urllib.parse.quote(AUTHOR_NAME)}"
+        "&per_page=100",
+        headers,
+    )
+    direct = {c["id"]: subject(c["title"]) for c in commits}
+    landed = set()
+    merged = json_items(
+        f"{api}/merge_requests?author_username={urllib.parse.quote(author)}"
+        "&scope=all&state=merged&per_page=100",
+        headers,
+    )
+    for request in merged:
+        if request.get("squash_commit_sha"):
+            squash = fetch_json(
+                f"{api}/repository/commits/{request['squash_commit_sha']}", headers
+            )
+            landed.add(subject(squash["title"]))
+            continue
+        mr_commits = json_items(
+            f"{api}/merge_requests/{request['iid']}/commits?per_page=100", headers
+        )
+        landed |= {
+            subject(c["title"]) for c in mr_commits if c["author_name"] == AUTHOR_NAME
+        }
+    return merge_count(direct, landed)
 
 
 def patchwork_count(url):
+    """Patches the maintainers marked as accepted, not every submission."""
     parsed = urllib.parse.urlsplit(url)
     match = re.search(r"/project/([^/]+)/", parsed.path)
     query = urllib.parse.parse_qs(parsed.query)
@@ -203,9 +279,9 @@ def patchwork_count(url):
     api = (
         "https://patchwork.ozlabs.org/api/1.2/patches/"
         f"?project={urllib.parse.quote(match.group(1))}"
-        f"&submitter={urllib.parse.quote(submitter)}&per_page=100"
+        f"&submitter={urllib.parse.quote(submitter)}&state=accepted&per_page=100"
     )
-    return json_pages(api)
+    return sum(1 for _ in json_items(api))
 
 
 def cgit_log(url):
