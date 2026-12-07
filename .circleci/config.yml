@@ -24,6 +24,9 @@ jobs:
     steps:
       - checkout
       - run:
+          name: Test scripts
+          command: python3 -m unittest scripts/test_update_contributions.py
+      - run:
           name: Checkout git submodules
           command: |
             git submodule sync
