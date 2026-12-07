@@ -107,11 +107,11 @@ def fetch_retry(url, headers=None, attempts=5):
             time.sleep(min(max(retry_delay(error), 1), 70))
 
 
-def with_param(url, name, value):
+def with_params(url, **params):
     parts = urllib.parse.urlsplit(url)
     query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
-    query = [(key, val) for key, val in query if key != name]
-    query.append((name, str(value)))
+    query = [(key, val) for key, val in query if key not in params]
+    query += [(key, str(val)) for key, val in params.items()]
     return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
 
 
@@ -342,10 +342,7 @@ def cgit_ids(log_url, query_type, query):
     ids = set()
     offset = 0
     while True:
-        url = with_param(log_url, "qt", query_type)
-        url = with_param(url, "q", query)
-        url = with_param(url, "ofs", offset)
-        body, _ = fetch(url)
+        body, _ = fetch(with_params(log_url, qt=query_type, q=query, ofs=offset))
         found = CGIT_ID_RE.findall(body)
         if not found:
             break
@@ -366,7 +363,7 @@ def cgit_count(url):
 
 
 def wiki_count(url):
-    body, _ = fetch(with_param(url, "limit", 500))
+    body, _ = fetch(with_params(url, limit=500))
     count = len(re.findall(r"data-mw-revid", body))
     if count == 500:
         print(f"warning: {url} may be paginated ({count} edits)", file=sys.stderr)
