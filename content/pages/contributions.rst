@@ -3,7 +3,7 @@ Contributions
 =============
 
 :date: 2020-12-31 11:25
-:modified: 2026-12-07 19:07
+:modified: 2026-12-07 19:58
 :tags: blog
 :category: misc
 :slug: contributions
@@ -29,9 +29,9 @@ Upstream projects
    * - `at91bootstrap <https://github.com/linux4sam/at91bootstrap/commits?author=tprrt>`_
      - patches
      - 2
-   * - `Buildroot <https://patchwork.ozlabs.org/project/buildroot/list/?submitter=82054&state=*>`_
+   * - `Buildroot <https://patchwork.ozlabs.org/project/buildroot/list/?submitter=82054&state=3>`_
      - patches
-     - 9
+     - 2
    * - `Elixir <https://github.com/bootlin/elixir/commits?author=tprrt>`_
      - patches
      - 9
@@ -49,7 +49,7 @@ Upstream projects
      - 46
    * - `Recalbox <https://gitlab.com/recalbox/recalbox/-/merge_requests?scope=all&state=all&author_username=tprrt>`_
      - patches
-     - 6
+     - 3
    * - `RetroArch <https://github.com/search?q=repo%3Alibretro%2FRetroArch%20%22Co-authored-by%3A%20Thomas%20Perrot%22&type=commits>`_
      - patches
      - 2
@@ -84,7 +84,7 @@ Yocto and OpenEmbedded
      - 1
    * - `meta-atmel <https://github.com/linux4sam/meta-atmel/commits?author=tprrt>`_
      - patches
-     - 2
+     - 5
    * - `meta-erlang <https://github.com/meta-erlang/meta-erlang/commits?author=tprrt>`_
      - patches
      - 2
