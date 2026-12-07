@@ -40,6 +40,18 @@ URL_RE = re.compile(r"<((?:https?://)[^>]+)>")
 COUNT_RE = re.compile(r"^(-{1,2}|\d+)$")
 CGIT_ID_RE = re.compile(r"commit/\?id=([0-9a-f]{7,40})")
 REPO_RE = re.compile(r"repo:([^\s/]+/[^\s]+)")
+# Landed commits the forge queries miss, by host/project, then branch.
+# Each SHA is checked to be on its branch before it is counted.
+MANUAL_COMMITS = {
+    "gitlab.com/recalbox/recalbox": {
+        # !3766, merged on the release branch while the MR stayed open.
+        "branch/10.1.2": [
+            "50af1d85cc4c650b04fdaafffd107490858e4d0a",
+            "9be4c95b17cf0234a4954469761a5b17a9cd6688",
+            "3715710116e7bb561f91e6b77cb7056b5cd17e76",
+        ],
+    },
+}
 
 
 def curl(url, headers=None):
@@ -192,6 +204,23 @@ def github_pr_subjects(repo, number):
     return own
 
 
+def github_manual(repo):
+    """MANUAL_COMMITS for this repository, as SHA to subject."""
+    api = f"https://api.github.com/repos/{repo}"
+    found = {}
+    for ref, shas in MANUAL_COMMITS.get(f"github.com/{repo}", {}).items():
+        for sha in shas:
+            compare = fetch_json(
+                f"{api}/compare/{urllib.parse.quote(ref, safe='')}...{sha}",
+                github_headers(),
+            )
+            if compare.get("status") not in ("behind", "identical"):
+                raise ValueError(f"{sha[:12]} is not on {ref}")
+            commit = fetch_json(f"{api}/commits/{sha}", github_headers())
+            found[sha] = subject(commit["commit"]["message"])
+    return found
+
+
 def github_count(url):
     """Default-branch commits by author, by trailer, or from a merged PR.
 
@@ -210,6 +239,7 @@ def github_count(url):
     for trailer in TRAILERS:
         found = github_search("commits", f'repo:{repo} "{trailer}: {AUTHOR_NAME}"')
         direct.update((c["sha"], subject(c["commit"]["message"])) for c in found)
+    direct.update(github_manual(repo))
     landed = set()
     pulls = github_search("issues", f"repo:{repo} is:pr is:merged author:{GITHUB_USER}")
     for pull in pulls:
@@ -225,6 +255,22 @@ def github_repo(url):
         return match.group(1) if match else None
     parts = parsed.path.strip("/").split("/")
     return "/".join(parts[:2]) if len(parts) >= 2 else None
+
+
+def gitlab_manual(project, api, headers):
+    """MANUAL_COMMITS for this project, as SHA to subject."""
+    found = {}
+    for ref, shas in MANUAL_COMMITS.get(f"gitlab.com/{project}", {}).items():
+        for sha in shas:
+            refs = json_items(
+                f"{api}/repository/commits/{sha}/refs?type=branch&per_page=100",
+                headers,
+            )
+            if ref not in {r["name"] for r in refs}:
+                raise ValueError(f"{sha[:12]} is not on {ref}")
+            commit = fetch_json(f"{api}/repository/commits/{sha}", headers)
+            found[sha] = subject(commit["title"])
+    return found
 
 
 def gitlab_count(url):
@@ -246,6 +292,7 @@ def gitlab_count(url):
         headers,
     )
     direct = {c["id"]: subject(c["title"]) for c in commits}
+    direct.update(gitlab_manual(project, api, headers))
     landed = set()
     merged = json_items(
         f"{api}/merge_requests?author_username={urllib.parse.quote(author)}"
