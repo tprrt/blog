@@ -3,7 +3,7 @@ Contributions
 =============
 
 :date: 2020-12-31 11:25
-:modified: 2026-11-09 12:00
+:modified: 2026-12-07 19:07
 :tags: blog
 :category: misc
 :slug: contributions
@@ -49,7 +49,7 @@ Upstream projects
      - 46
    * - `Recalbox <https://gitlab.com/recalbox/recalbox/-/merge_requests?scope=all&state=all&author_username=tprrt>`_
      - patches
-     - 2
+     - 6
    * - `RetroArch <https://github.com/search?q=repo%3Alibretro%2FRetroArch%20%22Co-authored-by%3A%20Thomas%20Perrot%22&type=commits>`_
      - patches
      - 2
@@ -58,10 +58,10 @@ Upstream projects
      - 2
    * - `Snagboot <https://github.com/bootlin/snagboot/commits?author=tprrt>`_
      - patches
-     - 21
+     - 23
    * - `U-Boot <https://github.com/u-boot/u-boot/commits/master?author=tprrt>`_
      - patches
-     - 7
+     - 8
 
 Yocto and OpenEmbedded
 ======================
@@ -96,7 +96,7 @@ Yocto and OpenEmbedded
      - 1
    * - `meta-openembedded <https://git.openembedded.org/meta-openembedded/log/?qt=author&q=thomas.perrot>`_
      - patches
-     - 20
+     - 21
    * - `meta-raspberrypi <https://git.yoctoproject.org/meta-raspberrypi/log/?qt=author&q=thomas.perrot>`_
      - patches
      - 1
@@ -111,7 +111,7 @@ Yocto and OpenEmbedded
      - 4
    * - `meta-sifive <https://github.com/search?q=repo%3Asifiveinc%2Fmeta-sifive%20%22Signed-off-by%3A%20Thomas%20Perrot%22&type=commits>`_
      - patches
-     - 128
+     - 129
    * - `meta-st-stm32mp <https://github.com/search?q=repo%3ASTMicroelectronics%2Fmeta-st-stm32mp%20%22Signed-off-by%3A%20Thomas%20Perrot%22&type=commits>`_
      - patches
      - 1
