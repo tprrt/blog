@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Tprrt's Blog | Zephyr RTOS Digest — Week 50, 2026</title>
+    <link rel="shortcut icon" type="image/png" href="https://tprrt.tupi.fr/favicon.png">
+    <link rel="shortcut icon" type="image/x-icon" href="https://tprrt.tupi.fr/favicon.ico">
+    <link href="https://tprrt.tupi.fr/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="Tprrt's Blog Full Atom Feed" />
+    <link href="https://tprrt.tupi.fr/feeds/all.rss.xml" type="application/rss+xml" rel="alternate" title="Tprrt's Blog Full RSS Feed" />
+    <link href="https://tprrt.tupi.fr/feeds/embedded.atom.xml" type="application/atom+xml" rel="alternate" title="Tprrt's Blog Categories Atom Feed" />
+    <link href="https://tprrt.tupi.fr/feeds/embedded.rss.xml" type="application/atom+xml" rel="alternate" title="Tprrt's Blog Categories RSS Feed" />
+    <link rel="stylesheet" href="https://tprrt.tupi.fr/theme/css/screen.css" type="text/css" />
+    <link rel="stylesheet" href="https://tprrt.tupi.fr/theme/css/pygments.css" type="text/css" />
+    <link rel="stylesheet" href="https://tprrt.tupi.fr/theme/css/print.css" type="text/css" media="print" />
+    <meta name="generator" content="Pelican" />
+    <meta name="description" content="Embedded Linux, Zephyr RTOS, open-source hardware, Linux gaming, retro gaming, and competitive fitness" />
+    <meta name="author" content="Thomas Perrot" />
+    <style>
+        footer .license-info { margin-top: 0.5em; font-size: 0.9em; }
+    </style>
+    <script>
+    // Remove stale GA-era cookie consent key left in returning visitors' browsers
+    localStorage.removeItem('cookieConsent');
+    </script>
+<meta property="og:site_name" content="Tprrt's Blog" />
+<meta property="og:locale" content="en" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Zephyr RTOS Digest — Week 50, 2026" />
+<meta property="og:description" content="Weekly roundup of Zephyr RTOS news." />
+<meta property="og:url" content="https://tprrt.tupi.fr/zephyr-rtos-digest-week-50-2026.html" />
+<meta property="article:published_time" content="2026-12-11T15:57:00+01:00" />
+<meta property="article:modified_time" content="2026-12-14T10:06:05.797583+01:00" />
+<meta property="article:tag" content="zephyr" />
+<meta property="article:tag" content="rtos" />
+<meta property="article:tag" content="embedded" />
+<meta property="article:tag" content="digest" />
+<meta property="og:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Zephyr RTOS Digest — Week 50, 2026" />
+<meta name="twitter:description" content="Weekly roundup of Zephyr RTOS news." />
+<meta name="twitter:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
+<link rel="canonical" href="https://tprrt.tupi.fr/zephyr-rtos-digest-week-50-2026.html" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Zephyr RTOS Digest \u2014 Week 50, 2026","description":"Weekly roundup of Zephyr RTOS news.","datePublished":"2026-12-11T15:57:00+01:00","dateModified":"2026-12-14T10:06:05.797583+01:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/zephyr-rtos-digest-week-50-2026.html"}
+</script>
+
+    <meta name="keywords" content="zephyr,rtos,embedded,digest" />
+
+<meta name="description" content="Weekly roundup of Zephyr RTOS news." />
+</head>
+<body>
+    <header>
+        <nav>
+            <ul>
+                <li><a href="https://tprrt.tupi.fr/">Home</a></li>
+                <li><a href="https://tprrt.tupi.fr/articles">Articles</a></li>
+                <li><a href="https://tprrt.tupi.fr/digests">Digests</a></li>
+                <li><a href="https://tprrt.tupi.fr/categories">Categories</a></li>
+                <li><a href="https://tprrt.tupi.fr/contributions">Contributions</a></li>
+                <li><a href="https://tprrt.tupi.fr/about.html">About</a></li>
+                <li><a href="https://tprrt.tupi.fr/contact">Contact</a></li>
+            </ul>
+        </nav>
+        <div class="header_box">
+            <h1><a href="https://tprrt.tupi.fr/">Tprrt's Blog</a></h1>
+            <h2>Embedded Linux, Zephyr RTOS, open-source hardware, Linux gaming, retro gaming, and competitive fitness</h2>
+        </div>
+    </header>
+    <div id="wrapper">
+        <div id="content">            <h4 class="date">Dec 11, 2026</h4>
+
+            <article class="post">
+                <h2 class="title">
+                    <a href="https://tprrt.tupi.fr/zephyr-rtos-digest-week-50-2026.html" rel="bookmark" title="Permanent Link to &quot;Zephyr RTOS Digest — Week 50, 2026&quot;">Zephyr RTOS Digest — Week 50, 2026</a>
+                </h2>
+
+
+
+                <!-- SPDX-FileCopyrightText: 2026 Thomas Perrot <thomas.perrot@tupi.fr> -->
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<div class="section" id="zephyr-4-5-and-ecosystem-growth">
+<h2>Zephyr 4.5 and Ecosystem Growth</h2>
+<p>This week’s coverage centres on Zephyr 4.5, the project’s expanding industry community, and the broader momentum behind open-source embedded software. Reports highlight new capabilities alongside the addition of five members and a decade of collaborative development.</p>
+<ul class="simple">
+<li><a class="reference external" href="https://www.globalprojectleader.co.uk/2026/12/zephyr-project-expands-open-source-development-capabilities-with-new-release-and-five-industry-partners">Zephyr Project expands open source development capabilities with new release and five industry partners</a> — Source: globalprojectleader.co.uk</li>
+<li><a class="reference external" href="https://techedgeai.com/zephyr-4-5-adds-networking-and-security-features-for-iot">Zephyr 4.5 Expands RTOS and Edge AI Capabilities</a> — Source: techedgeai.com</li>
+<li><a class="reference external" href="https://www.pmtoday.co.uk/zephyr-project-expands-membership-as-demand-for-embedded-software-grows">Zephyr Project Expands Membership As Demand For Embedded Software Grows - PM Today</a> — Source: pmtoday.co.uk</li>
+<li><a class="reference external" href="https://www.prnewswire.com/news-releases/zephyr-project-builds-on-a-decade-of-open-source-innovation-with-a-growing-ecosystem-302958365.html">Zephyr Project Builds on a Decade of Open Source Innovation with a Growing Ecosystem</a> — Source: prnewswire.com</li>
+<li><a class="reference external" href="https://www.linkedin.com/posts/the-zephyr-project_ossummit-zephyrrtos-embeddedsystems-activity-7535750821578420225-Rcv5">#ossummit #zephyrrtos #embeddedsystems | The Zephyr Project</a> — Source: linkedin.com</li>
+</ul>
+</div>
+<div class="section" id="simulation-testing-and-developer-tooling">
+<h2>Simulation, Testing, and Developer Tooling</h2>
+<p>Zephyr’s tooling story continues to mature, with Renode dashboards broadening visibility across a thousand supported platforms and new discussion around code-coverage analysis. Service providers and repository guides further underline the importance of reproducible builds, drivers, and maintainable firmware workflows.</p>
+<ul class="simple">
+<li><a class="reference external" href="https://www.zephyrproject.org/improvements-to-antmicros-renode-zephyr-and-u-boot-dashboards-1000-supported-platforms-and-updated-ui">Improvements to Antmicro’s Renode Zephyr and U-Boot Dashboards: 1000 supported platforms and updated UI – Zephyr Project</a> — Source: zephyrproject.org</li>
+<li><a class="reference external" href="https://www.facebook.com/ZephyrIoT/posts/how-can-developers-gain-a-more-comprehensive-view-of-zephyr-rtos-code-coverage-a/1476036814641518">Zephyr Project on Facebook: &quot;How can developers gain a more comprehensive view of Zephyr RTOS code coverage across different hard…&quot;</a> — Source: facebook.com</li>
+<li><a class="reference external" href="https://redcanlabs.com/technologies/zephyr-freertos">Zephyr RTOS &amp; FreeRTOS Firmware Development - RedCan</a> — Source: redcanlabs.com</li>
+<li><a class="reference external" href="https://starmanac.com/repos/zephyrproject-rtos/zephyr">zephyrproject-rtos/zephyr - Relevant Tools</a> — Source: starmanac.com</li>
+</ul>
+</div>
+<div class="section" id="open-source-collaboration-and-regional-ecosystems">
+<h2>Open-Source Collaboration and Regional Ecosystems</h2>
+<p>Zephyr is also attracting attention as a platform for ecosystem cooperation. Coverage from China’s openKylin and SOPIC points to discussions around innovation, while the project’s membership announcements show participation spreading across embedded software, security, and automation organisations.</p>
+<ul class="simple">
+<li><a class="reference external" href="https://www.openkylin.top/news/4261-en.html">Focus on Zephyr! openKylin and SOPIC jointly discuss ecosystem innovation-openKylin | AI-Integrated Open-Source OS</a> — Source: openkylin.top</li>
+<li><a class="reference external" href="https://www.prnewswire.com/news-releases/zephyr-project-builds-on-a-decade-of-open-source-innovation-with-a-growing-ecosystem-302958365.html">Zephyr Project Builds on a Decade of Open Source Innovation with a Growing Ecosystem</a> — Source: prnewswire.com</li>
+<li><a class="reference external" href="https://www.linkedin.com/posts/the-zephyr-project_ossummit-zephyrrtos-embeddedsystems-activity-7535750821578420225-Rcv5">#ossummit #zephyrrtos #embeddedsystems | The Zephyr Project</a> — Source: linkedin.com</li>
+</ul>
+</div>
+<div class="section" id="hardware-and-connectivity-around-the-rtos">
+<h2>Hardware and Connectivity Around the RTOS</h2>
+<p>New embedded hardware continues to expand the environments in which Zephyr can be used. This week’s adjacent hardware coverage spans compact ESP32-S3 modules, FPGA evaluation platforms, Raspberry Pi displays, and STM32 wireless connectivity.</p>
+<ul class="simple">
+<li><a class="reference external" href="https://www.cnx-software.com/2026/12/11/m5stack-stamp-s3-mini-module-shrinks-yet-adds-8mb-psram-thanks-to-esp32-s3-pico-1-n8r8-system-in-package/">M5Stack Stamp-S3 Mini module shrinks, yet adds 8MB PSRAM thanks to ESP32-S3-PICO-1-N8R8 system-in-package</a> — Source: CNX Software – Embedded Systems News</li>
+<li><a class="reference external" href="https://www.cnx-software.com/2026/12/11/2599-amd-spartan-ultrascale-fpga-scu200-evaluation-kit-targets-post-quantum-security-industrial-automation-medical-equipment-and-more/">$2,599 AMD Spartan UltraScale+ FPGA SCU200 Evaluation Kit targets post-quantum security, industrial automation, medical equipment, and more</a> — Source: CNX Software – Embedded Systems News</li>
+<li><a class="reference external" href="https://www.cnx-software.com/2026/12/11/the-21-5-inch-hmi-all-in-one-touch-display-is-made-for-the-raspberry-pi-sbcs-and-compute-modules/">The “21.5-inch HMI All-in-One Touch Display” is made for the Raspberry Pi SBCs and Compute Modules</a> — Source: CNX Software – Embedded Systems News</li>
+<li><a class="reference external" href="https://blog.st.com/zigbee-4-0/">Zigbee 4.0: the STM32WBA’s best-kept secret now revealed</a> — Source: The ST Blog</li>
+</ul>
+</div>
+<div class="section" id="podcasts-and-community-conversations">
+<h2>Podcasts and Community Conversations</h2>
+<p>The Zephyr Project’s own media activity rounds out the week, covering both the everyday experience of working with Zephyr and the longer-term security challenge posed by “harvest now, decrypt later” attacks.</p>
+<ul class="simple">
+<li><a class="reference external" href="https://zephyrproject.org/sweet-dreams-are-made-of-zephyr-zephyr-podcast-062/">Sweet Dreams Are Made of Zephyr — Zephyr Podcast #062</a> — Source: Zephyr Project</li>
+<li><a class="reference external" href="https://zephyrproject.org/harvest-now-decrypt-later-zephyr-podcast-061/">Harvest Now, Decrypt Later — Zephyr Podcast #061</a> — Source: Zephyr Project</li>
+</ul>
+</div>
+
+                <div class="clear"></div>
+
+                <div class="info">
+                    <a href="https://tprrt.tupi.fr/zephyr-rtos-digest-week-50-2026.html">posted at 15:57</a>
+                    &nbsp;&middot;&nbsp;3 min read
+                    &nbsp;&middot;&nbsp;<a href="https://tprrt.tupi.fr/category/embedded.html" rel="tag">Embedded</a>
+                    &nbsp;&middot;
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/zephyr.html" class="tags">zephyr</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/rtos.html" class="tags">rtos</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/embedded.html" class="tags">embedded</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/digest.html" class="tags">digest</a>
+                </div>
+            </article>
+            <div class="clear"></div>
+            <footer>
+                <p>
+                <a href="https://github.com/jody-frankowski/blue-penguin">Blue Penguin</a> Theme
+                &middot;
+                Powered by <a href="http://getpelican.com">Pelican</a>
+                &middot;
+                <a href="https://tprrt.tupi.fr/feeds/all.atom.xml" rel="alternate">Atom Feed</a>
+                &middot;
+                <a href="https://tprrt.tupi.fr/feeds/all.rss.xml" rel="alternate">Rss Feed</a>
+                </p>
+                <p class="license-info">Content licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a> &middot; Code licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a></p>
+            </footer>
+        </div>
+        <div class="clear"></div>
+    </div>
+<script data-goatcounter="https://tperrot.goatcounter.com/count"
+        async src="https://tprrt.tupi.fr/static/count.js"></script>
+</body>
+</html>
