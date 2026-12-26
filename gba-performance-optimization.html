@@ -27,8 +27,8 @@
 <meta property="og:locale" content="en" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA" />
-<meta property="og:description" content="Techniques, cycle counts, and a few "obviously correct" optimizations that backfired, from porting a software 3D renderer to the Game Boy Advance's FPU-less ARM7TDMI in framer-engine." />
-<meta property="og:url" content="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html" />
+<meta property="og:description" content="Techniques, cycle counts, and a few "obviously correct" optimizations that backfired, from porting a software 3D renderer to the Game Boy Advance's FPU-less ARM7TDMI in my game engine." />
+<meta property="og:url" content="https://tprrt.tupi.fr/gba-performance-optimization.html" />
 <meta property="article:published_time" content="2026-06-24T22:12:00+02:00" />
 <meta property="article:modified_time" content="2026-07-07T20:53:00+02:00" />
 <meta property="article:tag" content="gba" />
@@ -42,11 +42,11 @@
 <meta property="og:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA" />
-<meta name="twitter:description" content="Techniques, cycle counts, and a few "obviously correct" optimizations that backfired, from porting a software 3D renderer to the Game Boy Advance's FPU-less ARM7TDMI in framer-engine." />
+<meta name="twitter:description" content="Techniques, cycle counts, and a few "obviously correct" optimizations that backfired, from porting a software 3D renderer to the Game Boy Advance's FPU-less ARM7TDMI in my game engine." />
 <meta name="twitter:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
-<link rel="canonical" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html" />
+<link rel="canonical" href="https://tprrt.tupi.fr/gba-performance-optimization.html" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA","description":"Techniques, cycle counts, and a few \"obviously correct\" optimizations that backfired, from porting a software 3D renderer to the Game Boy Advance\u0027s FPU-less ARM7TDMI in framer-engine.","datePublished":"2026-06-24T22:12:00+02:00","dateModified":"2026-07-07T20:53:00+02:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA","description":"Techniques, cycle counts, and a few \"obviously correct\" optimizations that backfired, from porting a software 3D renderer to the Game Boy Advance\u0027s FPU-less ARM7TDMI in my game engine.","datePublished":"2026-06-24T22:12:00+02:00","dateModified":"2026-07-07T20:53:00+02:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/gba-performance-optimization.html"}
 </script>
 
     <meta name="keywords" content="gba,performance,optimization,embedded,retro,gamedev,fixed-point,article" />
@@ -76,14 +76,14 @@
 
             <article class="post">
                 <h2 class="title">
-                    <a href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html" rel="bookmark" title="Permanent Link to &quot;Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA&quot;">Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA</a>
+                    <a href="https://tprrt.tupi.fr/gba-performance-optimization.html" rel="bookmark" title="Permanent Link to &quot;Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA&quot;">Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA</a>
                 </h2>
 
 
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p><a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> is a small cross-platform ECS game engine I am building, with
+<p>I am building a small cross-platform ECS game engine, with
 backends from desktop OpenGL/Vulkan down to bare software rendering on 8/16-bit
 consoles. The Game Boy Advance backend renders textured and shaded 3D meshes
 (cubes, cones, spheres) through a CPU-only software rasterizer on a 16.78MHz
@@ -92,9 +92,8 @@ and every divide is a library call, and every pixel is a CPU read-modify-write
 into VRAM.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 <div class="figure align-center">
 <img alt="examples/simple_cube running in mGBA — a single shaded, rotating cube" src="https://tprrt.tupi.fr/static/images/gba-performance/simple_cube.png" />
@@ -168,7 +167,7 @@ on <tt class="docutils literal">examples/spinning_shapes</tt>.</p>
 </div>
 <div class="section" id="technique-2-a-lut-instead-of-sinf-cosf">
 <h2>Technique 2: a LUT instead of sinf()/cosf()</h2>
-<p><tt class="docutils literal">framer_transform_get_matrix()</tt>, the shared cross-platform transform code,
+<p><tt class="docutils literal">transform_get_matrix()</tt>, the shared cross-platform transform code,
 builds rotation matrices with cglm's <tt class="docutils literal"><span class="pre">glm_rotate_{x,y,z}()</span></tt>, which call
 <tt class="docutils literal">cosf()</tt>/<tt class="docutils literal">sinf()</tt>. On desktop that is a couple of FPU instructions. On the
 GBA it is a soft-float libm round trip per axis, per object, per frame.</p>
@@ -253,7 +252,7 @@ calls per triangle.</p>
 </div>
 <div class="section" id="technique-4-an-ecs-dispatch-early-out">
 <h2>Technique 4: an ECS dispatch early-out</h2>
-<p>Not every win is in the renderer. <tt class="docutils literal">framer_world_progress()</tt>, the ECS
+<p>Not every win is in the renderer. <tt class="docutils literal">world_progress()</tt>, the ECS
 scheduler's per-frame loop, walked every registered system's full entity range
 every frame, including systems whose query needs a component type that <strong>no
 entity in the scene has ever had</strong>. <tt class="docutils literal">simple_cube</tt> registers
@@ -463,7 +462,7 @@ here rather than chasing harder-to-verify returns from more soft-float removal.<
 </div>
 <div class="section" id="what-s-next">
 <h2>What's next</h2>
-<p>The GBA backend was the first test of whether framer-engine's approach (an ECS
+<p>The GBA backend was the first test of whether the engine's approach (an ECS
 with 3D, software-rendered, no FPU) holds up on constrained hardware. The next
 targets step up in capability: 32-bit-era consoles like the PlayStation 1, and
 handhelds with 3D acceleration (PSP, Nintendo DS, 3DS). The goal is an engine
@@ -482,7 +481,7 @@ these tricks carry over is for later articles.</p>
                 <div class="clear"></div>
 
                 <div class="info">
-                    <a href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">posted at 22:12</a>
+                    <a href="https://tprrt.tupi.fr/gba-performance-optimization.html">posted at 22:12</a>
                     &nbsp;&middot;&nbsp;15 min read
                     &nbsp;&middot;&nbsp;<a href="https://tprrt.tupi.fr/category/gamedev.html" rel="tag">gamedev</a>
                     &nbsp;&middot;

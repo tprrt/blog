@@ -27,7 +27,7 @@
 <meta property="og:locale" content="en" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="A Static Micro-ECS for the Game Boy Advance" />
-<meta property="og:description" content="How framer-engine's Entity Component System works on hardware with no operating system, no virtual memory and no malloc(), and two bugs the design caught before they shipped." />
+<meta property="og:description" content="How my game engine's Entity Component System works on hardware with no operating system, no virtual memory and no malloc(), and two bugs the design caught before they shipped." />
 <meta property="og:url" content="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html" />
 <meta property="article:published_time" content="2026-06-25T23:30:00+02:00" />
 <meta property="article:modified_time" content="2026-06-25T23:30:00+02:00" />
@@ -41,16 +41,16 @@
 <meta property="og:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="A Static Micro-ECS for the Game Boy Advance" />
-<meta name="twitter:description" content="How framer-engine's Entity Component System works on hardware with no operating system, no virtual memory and no malloc(), and two bugs the design caught before they shipped." />
+<meta name="twitter:description" content="How my game engine's Entity Component System works on hardware with no operating system, no virtual memory and no malloc(), and two bugs the design caught before they shipped." />
 <meta name="twitter:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
 <link rel="canonical" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"A Static Micro-ECS for the Game Boy Advance","description":"How framer-engine\u0027s Entity Component System works on hardware with no operating system, no virtual memory and no malloc(), and two bugs the design caught before they shipped.","datePublished":"2026-06-25T23:30:00+02:00","dateModified":"2026-06-25T23:30:00+02:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"A Static Micro-ECS for the Game Boy Advance","description":"How my game engine\u0027s Entity Component System works on hardware with no operating system, no virtual memory and no malloc(), and two bugs the design caught before they shipped.","datePublished":"2026-06-25T23:30:00+02:00","dateModified":"2026-06-25T23:30:00+02:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html"}
 </script>
 
     <meta name="keywords" content="gba,ecs,embedded,retro,gamedev,c,article" />
 
-<meta name="description" content="How framer-engine's Entity Component System works on hardware with no operating system, no virtual memory and no malloc(), and two bugs the design caught..." />
+<meta name="description" content="How my game engine's Entity Component System works on hardware with no operating system, no virtual memory and no malloc(), and two bugs the design caught..." />
 </head>
 <body>
     <header>
@@ -82,20 +82,19 @@
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">previous article</a> was about squeezing cycles
-out of framer-engine's GBA renderer. This one covers what has to be settled
+<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">previous article</a> was about squeezing cycles
+out of the engine's GBA renderer. This one covers what has to be settled
 before that work is possible: how to run an Entity Component System, the
 pattern the engine is built around, on a console with 32KB of fast RAM, 256KB
 of slow RAM, no operating system and no usable <tt class="docutils literal">malloc()</tt>.</p>
-<p><a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> answers with a second, much smaller ECS implementation behind
+<p>The engine answers with a second, much smaller ECS implementation behind
 the same interface as the desktop one. Component definitions, systems and
 queries are identical between a PC build and a GBA build. Only one file
 differs: which <tt class="docutils literal">world.c</tt> is linked.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 </div>
 <div class="section" id="two-ecs-backends-one-interface">
@@ -113,24 +112,24 @@ three), not thousands, and the component types are fixed at compile time.
 <tt class="docutils literal">src/ecs/static/world.c</tt>, about 550 lines of plain C, is sized to that
 instead of to Flecs:</p>
 <div class="highlight"><pre><span></span><span class="cm">/* Entities */</span>
-<span class="k">static</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">s_alive</span><span class="p">[</span><span class="n">FRAMER_STATIC_MAX_ENTITIES</span><span class="p">];</span>
-<span class="k">static</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">s_comp_mask</span><span class="p">[</span><span class="n">FRAMER_STATIC_MAX_ENTITIES</span><span class="p">];</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">s_alive</span><span class="p">[</span><span class="n">STATIC_MAX_ENTITIES</span><span class="p">];</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">s_comp_mask</span><span class="p">[</span><span class="n">STATIC_MAX_ENTITIES</span><span class="p">];</span>
 
 <span class="cm">/* Component data store: row = component slot, column = entity slot.</span>
-<span class="cm"> * Each entity slot is FRAMER_STATIC_MAX_COMPONENT_SIZE bytes wide. */</span>
-<span class="k">static</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">s_store</span><span class="p">[</span><span class="n">FRAMER_STATIC_MAX_COMPONENTS</span><span class="p">]</span>
-<span class="w">                       </span><span class="p">[</span><span class="n">FRAMER_STATIC_MAX_ENTITIES</span><span class="w"> </span><span class="o">*</span>
-<span class="w">                        </span><span class="n">FRAMER_STATIC_MAX_COMPONENT_SIZE</span><span class="p">];</span>
+<span class="cm"> * Each entity slot is STATIC_MAX_COMPONENT_SIZE bytes wide. */</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">s_store</span><span class="p">[</span><span class="n">STATIC_MAX_COMPONENTS</span><span class="p">]</span>
+<span class="w">                       </span><span class="p">[</span><span class="n">STATIC_MAX_ENTITIES</span><span class="w"> </span><span class="o">*</span>
+<span class="w">                        </span><span class="n">STATIC_MAX_COMPONENT_SIZE</span><span class="p">];</span>
 </pre></div>
 <p>Every array is a fixed-size global sized by compile-time constants. Nothing in
 this file can fail by running out of memory unpredictably. It can only run out
 of <em>array slots</em>, a number known before the program starts.</p>
-<p>Both backends sit behind the same <tt class="docutils literal">include/framer/ecs.h</tt>: <tt class="docutils literal">framer_world_t</tt>,
-<tt class="docutils literal">framer_component_register()</tt>, <tt class="docutils literal">framer_query_create()</tt>,
-<tt class="docutils literal">framer_system_register()</tt> and the <tt class="docutils literal">FRAMER_GET</tt>/<tt class="docutils literal">FRAMER_SET</tt>/
-<tt class="docutils literal">FRAMER_FIELD</tt> macros. A component defined with
-<tt class="docutils literal">FRAMER_COMPONENT_DEFINE(Velocity)</tt> and a system registered with
-<tt class="docutils literal">framer_system_register()</tt> compile and run unchanged on either. A single Meson
+<p>Both backends sit behind the same <tt class="docutils literal">include/ecs.h</tt>: <tt class="docutils literal">world_t</tt>,
+<tt class="docutils literal">component_register()</tt>, <tt class="docutils literal">query_create()</tt>,
+<tt class="docutils literal">system_register()</tt> and the <tt class="docutils literal">GET</tt>/<tt class="docutils literal">SET</tt>/
+<tt class="docutils literal">FIELD</tt> macros. A component defined with
+<tt class="docutils literal">COMPONENT_DEFINE(Velocity)</tt> and a system registered with
+<tt class="docutils literal">system_register()</tt> compile and run unchanged on either. A single Meson
 option selects the backend, <tt class="docutils literal"><span class="pre">-Decs=flecs</span></tt> or <tt class="docutils literal"><span class="pre">-Decs=static</span></tt>. GBA's cross
 file pins it to <tt class="docutils literal">static</tt> because Flecs needs an OS, and the build refuses to
 configure otherwise.</p>
@@ -138,12 +137,12 @@ configure otherwise.</p>
 <div class="section" id="entities-are-array-slots">
 <h2>Entities are array slots</h2>
 <p>An entity here is a 1-based index into those parallel arrays.
-<tt class="docutils literal">framer_entity_create()</tt> claims the lowest dead slot, first-fit:</p>
-<div class="highlight"><pre><span></span><span class="n">framer_entity_t</span><span class="w"> </span><span class="nf">framer_entity_create</span><span class="p">(</span><span class="n">framer_world_t</span><span class="w"> </span><span class="o">*</span><span class="n">world</span><span class="p">)</span>
+<tt class="docutils literal">entity_create()</tt> claims the lowest dead slot, first-fit:</p>
+<div class="highlight"><pre><span></span><span class="n">entity_t</span><span class="w"> </span><span class="nf">entity_create</span><span class="p">(</span><span class="n">world_t</span><span class="w"> </span><span class="o">*</span><span class="n">world</span><span class="p">)</span>
 <span class="p">{</span>
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
 
-<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">FRAMER_STATIC_MAX_ENTITIES</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">STATIC_MAX_ENTITIES</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">s_alive</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
 <span class="w">            </span><span class="n">s_alive</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
 <span class="w">            </span><span class="n">s_comp_mask</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
@@ -166,15 +165,15 @@ stays a known property.</p>
 <div class="section" id="components-a-bitmask-and-a-flat-array">
 <h2>Components: a bitmask and a flat array</h2>
 <p>Each entity slot carries one <tt class="docutils literal">uint64_t</tt> bitmask with one bit per registered
-component type. <tt class="docutils literal">framer_component_set()</tt> is a <tt class="docutils literal">memcpy</tt> into a fixed-stride
+component type. <tt class="docutils literal">component_set()</tt> is a <tt class="docutils literal">memcpy</tt> into a fixed-stride
 row of <tt class="docutils literal">s_store</tt> plus a bit set:</p>
-<div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">framer_component_set</span><span class="p">(</span><span class="n">framer_world_t</span><span class="w"> </span><span class="o">*</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">framer_entity_t</span><span class="w"> </span><span class="n">e</span><span class="p">,</span>
-<span class="w">                          </span><span class="n">framer_id_t</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><span class="kt">void</span><span class="w"> </span><span class="nf">component_set</span><span class="p">(</span><span class="n">world_t</span><span class="w"> </span><span class="o">*</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">entity_t</span><span class="w"> </span><span class="n">e</span><span class="p">,</span>
+<span class="w">                   </span><span class="kt">id_t</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">)</span>
 <span class="p">{</span>
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">ei</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EIDX</span><span class="p">(</span><span class="n">e</span><span class="p">);</span>
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">ci</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cidx</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
 <span class="w">    </span><span class="cm">/* ...bounds and liveness checks elided... */</span>
-<span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s_store</span><span class="p">[</span><span class="n">ci</span><span class="p">][</span><span class="n">ei</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">FRAMER_STATIC_MAX_COMPONENT_SIZE</span><span class="p">],</span><span class="w"> </span><span class="n">data</span><span class="p">,</span>
+<span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s_store</span><span class="p">[</span><span class="n">ci</span><span class="p">][</span><span class="n">ei</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">STATIC_MAX_COMPONENT_SIZE</span><span class="p">],</span><span class="w"> </span><span class="n">data</span><span class="p">,</span>
 <span class="w">           </span><span class="n">s_comp</span><span class="p">[</span><span class="n">ci</span><span class="p">].</span><span class="n">size</span><span class="p">);</span>
 <span class="w">    </span><span class="n">s_comp_mask</span><span class="p">[</span><span class="n">ei</span><span class="p">]</span><span class="w"> </span><span class="o">|=</span><span class="w"> </span><span class="p">((</span><span class="kt">uint64_t</span><span class="p">)</span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">ci</span><span class="p">);</span>
 <span class="w">    </span><span class="n">s_any_mask</span><span class="w"> </span><span class="o">|=</span><span class="w"> </span><span class="p">((</span><span class="kt">uint64_t</span><span class="p">)</span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">ci</span><span class="p">);</span>
@@ -189,22 +188,22 @@ and it stops anyone building something Flecs-shaped on top.</p>
 <div class="section" id="a-silent-null-deref-vs-a-loud-abort">
 <h2>A silent NULL deref vs. a loud abort()</h2>
 <p>The most important property of this backend is what happens when a limit is
-hit. <tt class="docutils literal">framer_component_register()</tt> originally returned 0 when a component
+hit. <tt class="docutils literal">component_register()</tt> originally returned 0 when a component
 was too big or the registry was full, like the rest of the API. A 0 component
-id then does damage downstream: <tt class="docutils literal">framer_query_create()</tt> skips it when
+id then does damage downstream: <tt class="docutils literal">query_create()</tt> skips it when
 building the mask, and the system that registered the query calls
-<tt class="docutils literal">FRAMER_FIELD()</tt> on a field that was dropped, dereferencing NULL on its next
+<tt class="docutils literal">FIELD()</tt> on a field that was dropped, dereferencing NULL on its next
 matching entity. This happened on a real GBA build: a <tt class="docutils literal">Text</tt> component of 288
 bytes against a 64-byte cap, and 17 component types against a cap of 12. The
 crash was a NULL-pointer SIGSEGV inside a render system, two layers away from
 the mistake, not &quot;your component is too big&quot;.</p>
 <p>The fix removes the silent path:</p>
-<div class="highlight"><pre><span></span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">size</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">FRAMER_STATIC_MAX_COMPONENT_SIZE</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<div class="highlight"><pre><span></span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">size</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">STATIC_MAX_COMPONENT_SIZE</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span>
-<span class="w">        </span><span class="s">&quot;framer_component_register: </span><span class="se">\&quot;</span><span class="s">%s</span><span class="se">\&quot;</span><span class="s"> is %lu bytes, &quot;</span>
-<span class="w">        </span><span class="s">&quot;exceeding FRAMER_STATIC_MAX_COMPONENT_SIZE (%d)</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="s">&quot;component_register: </span><span class="se">\&quot;</span><span class="s">%s</span><span class="se">\&quot;</span><span class="s"> is %lu bytes, &quot;</span>
+<span class="w">        </span><span class="s">&quot;exceeding STATIC_MAX_COMPONENT_SIZE (%d)</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span>
 <span class="w">        </span><span class="n">name</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">&quot;?&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">size</span><span class="p">,</span>
-<span class="w">        </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">FRAMER_STATIC_MAX_COMPONENT_SIZE</span><span class="p">);</span>
+<span class="w">        </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">STATIC_MAX_COMPONENT_SIZE</span><span class="p">);</span>
 <span class="w">    </span><span class="n">abort</span><span class="p">();</span>
 <span class="p">}</span>
 </pre></div>
@@ -221,15 +220,15 @@ cap exists.</p>
 </div>
 <div class="section" id="sizing-the-pools-and-a-second-silent-failure-bug">
 <h2>Sizing the pools, and a second silent-failure bug</h2>
-<p>Each target's <tt class="docutils literal">meson.build</tt> picks <tt class="docutils literal">FRAMER_STATIC_MAX_COMPONENTS</tt>,
-<tt class="docutils literal">FRAMER_STATIC_MAX_ENTITIES</tt> and <tt class="docutils literal">FRAMER_STATIC_MAX_COMPONENT_SIZE</tt> for
+<p>Each target's <tt class="docutils literal">meson.build</tt> picks <tt class="docutils literal">STATIC_MAX_COMPONENTS</tt>,
+<tt class="docutils literal">STATIC_MAX_ENTITIES</tt> and <tt class="docutils literal">STATIC_MAX_COMPONENT_SIZE</tt> for
 that platform. No universal default fits, because the engine registers its full
 set of core components (<tt class="docutils literal">Transform</tt>, <tt class="docutils literal">Velocity</tt>, <tt class="docutils literal">Sprite</tt>, <tt class="docutils literal">Light</tt>,
 <tt class="docutils literal">Text</tt>, <tt class="docutils literal">Camera</tt> and so on, 19 today) regardless of what an example uses:</p>
 <div class="highlight"><pre><span></span># Embedded (system == &#39;none&#39;):
--DFRAMER_STATIC_MAX_COMPONENTS=19
--DFRAMER_STATIC_MAX_ENTITIES=96
--DFRAMER_STATIC_MAX_COMPONENT_SIZE=64
+-DSTATIC_MAX_COMPONENTS=19
+-DSTATIC_MAX_ENTITIES=96
+-DSTATIC_MAX_COMPONENT_SIZE=64
 </pre></div>
 <p><tt class="docutils literal">MAX_ENTITIES=96</tt> has its own bug behind it. Each <em>registered component type</em>,
 not each entity created, reserves one sentinel slot from the same entity pool,
@@ -237,7 +236,7 @@ so the entities available to a scene are <tt class="docutils literal">MAX_ENTITI
 component types. At <tt class="docutils literal">MAX_ENTITIES=64</tt> and 19 components that left 45 usable
 slots, enough for <cite>examples/simple_cube</cite> but one short of
 <cite>examples/input_tester</cite>'s 48 (47 on-screen panel entities plus a camera). The
-failure was silent again: <tt class="docutils literal">framer_entity_create()</tt> returned 0 once the pool
+failure was silent again: <tt class="docutils literal">entity_create()</tt> returned 0 once the pool
 filled, and the caller wanting one more entity for a gamepad-axis label never
 got it. The text did not appear and nothing in the logs said why. Raising the
 cap to 96 (77 free after the 19 sentinels) fixed it. On GBA that costs about
@@ -249,14 +248,14 @@ shows where this backend's memory goes. The flat component store
 (19 × 96 × 64 bytes ≈ 114KB) goes in EWRAM's <tt class="docutils literal">.sbss</tt> section: too big for
 IWRAM, and zero-initialized by the startup code at no ROM cost:</p>
 <div class="highlight"><pre><span></span><span class="cp">#ifdef GBA</span>
-<span class="cp">#define _FRAMER_STORE_ATTR __attribute__((section(&quot;.sbss&quot;)))</span>
+<span class="cp">#define _STORE_ATTR __attribute__((section(&quot;.sbss&quot;)))</span>
 <span class="cp">#else</span>
-<span class="cp">#define _FRAMER_STORE_ATTR</span>
+<span class="cp">#define _STORE_ATTR</span>
 <span class="cp">#endif</span>
 
-<span class="k">static</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">_FRAMER_STORE_ATTR</span>
-<span class="w">    </span><span class="n">s_store</span><span class="p">[</span><span class="n">FRAMER_STATIC_MAX_COMPONENTS</span><span class="p">]</span>
-<span class="w">           </span><span class="p">[</span><span class="n">FRAMER_STATIC_MAX_ENTITIES</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">FRAMER_STATIC_MAX_COMPONENT_SIZE</span><span class="p">];</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">_STORE_ATTR</span>
+<span class="w">    </span><span class="n">s_store</span><span class="p">[</span><span class="n">STATIC_MAX_COMPONENTS</span><span class="p">]</span>
+<span class="w">           </span><span class="p">[</span><span class="n">STATIC_MAX_ENTITIES</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">STATIC_MAX_COMPONENT_SIZE</span><span class="p">];</span>
 </pre></div>
 <p>Everything else (alive flags, masks, the per-frame iterator's entity list) is
 small enough for IWRAM, the GBA's fast 32KB memory, where the CPU wants its
@@ -266,7 +265,7 @@ rechecking whenever the component count grows, as the 96-entity change did.</p>
 </div>
 <div class="section" id="the-scan-loop">
 <h2>The scan loop</h2>
-<p><tt class="docutils literal">framer_world_progress()</tt> walks every registered system in phase order and,
+<p><tt class="docutils literal">world_progress()</tt> walks every registered system in phase order and,
 for each, scans entity slots up to the high-water mark (<tt class="docutils literal">s_entity_high</tt>, one
 past the highest slot any entity or component sentinel has occupied) looking
 for bitmask matches. The sticky <tt class="docutils literal">s_any_mask</tt> check skips the scan entirely
@@ -310,7 +309,7 @@ third ECS. Whether that holds on a real PS1 build is for a later article.</p>
 
                 <div class="info">
                     <a href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">posted at 23:30</a>
-                    &nbsp;&middot;&nbsp;9 min read
+                    &nbsp;&middot;&nbsp;8 min read
                     &nbsp;&middot;&nbsp;<a href="https://tprrt.tupi.fr/category/gamedev.html" rel="tag">gamedev</a>
                     &nbsp;&middot;
                     &nbsp;<a href="https://tprrt.tupi.fr/tag/gba.html" class="tags">gba</a>

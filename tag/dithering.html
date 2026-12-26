@@ -67,7 +67,7 @@
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The two previous GBA articles, on <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">cycle-level optimization</a> and the <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">no-heap ECS</a>
+<p>The two previous GBA articles, on <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">cycle-level optimization</a> and the <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">no-heap ECS</a>
 underneath it, were about working around hardware with no float unit and no
 polygon fill. This one is about an older constraint on the same hardware: the
 GBA's Mode 4 framebuffer is 8bpp indexed, and its palette is a single
@@ -75,9 +75,9 @@ unbuffered 256-entry table with no double-buffering and no VBlank gating on
 writes. Reassigning a palette slot recolors every pixel already on screen that
 uses it, immediately, mid-frame if the timing is unlucky.</p>
 <p>That rules out blending per pixel and allocating the result a palette slot on
-the fly. Blending would also be too slow. <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a>'s GBA backend
+the fly. Blending would also be too slow. My game engine's GBA backend
 rasterizes 3D faces in software on a 16.78 MHz ARM7TDMI with no hardware alpha
-unit, and the <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">earlier optimization article</a> spent
+unit, and the <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">earlier optimization article</a> spent
 its length shaving cycles off this rasterizer's inner loop. Blending means
 mixing source and destination colors and resolving the result to a palette
 index for every covered pixel of every translucent face, every frame.
@@ -88,9 +88,8 @@ using a fixed Bayer matrix, so the <em>density</em> of drawn pixels approximates
 alpha.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 <p>That part worked the first time. What failed, twice and in two different ways,
 both visible only on real hardware, was making overlapping translucent objects

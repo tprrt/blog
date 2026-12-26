@@ -67,10 +67,10 @@
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The previous two articles, on <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">cycle-level optimization</a> and the <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">no-heap ECS</a>
+<p>The previous two articles, on <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">cycle-level optimization</a> and the <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">no-heap ECS</a>
 underneath it, were about the Game Boy Advance: an FPU-less CPU with no polygon
 fill, where every trick avoids soft-float calls and VRAM writes. The Nintendo
-DS backend in <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> is the opposite kind of target. It has a
+DS backend of my game engine is the opposite kind of target. It has a
 fixed-function 3D GPU with hardware transform, lighting and rasterization.
 That should make lighting the easy part, but the constraint only moves from
 &quot;the CPU can't do float math&quot; to &quot;the GPU can't do what you ask and renders
@@ -80,14 +80,13 @@ that gets closer to point-light falloff without leaving the GPU's lighting
 hardware for a software fallback.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 </div>
 <div class="section" id="the-hardware-constraint">
 <h2>The hardware constraint</h2>
-<p>Every light in framer-engine (directional, point or spot) is the same
+<p>Every light in the engine (directional, point or spot) is the same
 <tt class="docutils literal">struct light</tt> component, and every backend (GBA's software rasterizer,
 desktop OpenGL/Vulkan/software, and this one) is expected to shade point lights
 with distance falloff: brighter when closer, fading to nothing at the light's

@@ -30,7 +30,7 @@
 <meta property="og:description" content="The Game Boy Advance and the Nintendo DS can show 128 sprites at once, so a bullet pattern bigger than that has to lose some. Losing the same ones every frame makes them disappear for good; losing..." />
 <meta property="og:url" content="https://tprrt.tupi.fr/dropping-sprites-on-purpose-flicker-rotation.html" />
 <meta property="article:published_time" content="2026-10-07T22:10:00+02:00" />
-<meta property="article:modified_time" content="2026-12-14T10:06:05.793583+01:00" />
+<meta property="article:modified_time" content="2026-12-26T10:30:49.097857+01:00" />
 <meta property="article:tag" content="sprites" />
 <meta property="article:tag" content="oam" />
 <meta property="article:tag" content="gba" />
@@ -49,7 +49,7 @@
 <meta name="twitter:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
 <link rel="canonical" href="https://tprrt.tupi.fr/dropping-sprites-on-purpose-flicker-rotation.html" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"Dropping Sprites on Purpose: Flicker Rotation on GBA and NDS","description":"The Game Boy Advance and the Nintendo DS can show 128 sprites at once, so a bullet pattern bigger than that has to lose some. Losing the same ones every frame makes them disappear for good; losing...","datePublished":"2026-10-07T22:10:00+02:00","dateModified":"2026-12-14T10:06:05.793583+01:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/dropping-sprites-on-purpose-flicker-rotation.html"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Dropping Sprites on Purpose: Flicker Rotation on GBA and NDS","description":"The Game Boy Advance and the Nintendo DS can show 128 sprites at once, so a bullet pattern bigger than that has to lose some. Losing the same ones every frame makes them disappear for good; losing...","datePublished":"2026-10-07T22:10:00+02:00","dateModified":"2026-12-26T10:30:49.097857+01:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/dropping-sprites-on-purpose-flicker-rotation.html"}
 </script>
 
     <meta name="keywords" content="sprites,oam,gba,nds,flicker,shmup,embedded,retro,gamedev,c,article" />
@@ -97,9 +97,8 @@ in the array, which is wrong for a reason unrelated to performance. The second
 answer is cheaper and older, and an emulator can check that it works.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 </div>
 <div class="section" id="the-first-answer-the-same-ones-every-frame">
@@ -117,9 +116,9 @@ that together overflow OAM behave as expected: the one created second but
 given priority 0 kept all 100 of its sprites, and the one created first,
 with priority 200, kept 22.</p>
 <div class="highlight"><pre><span></span><span class="cm">/* The enemy&#39;s bullets decide whether the player lives. */</span>
-<span class="n">framer_sprite_batch_set_priority</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">enemy_pool</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="n">sprite_batch_set_priority</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">enemy_pool</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 <span class="cm">/* The player&#39;s own shots and the sparks come after. */</span>
-<span class="n">framer_sprite_batch_set_priority</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">shot_pool</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">);</span>
+<span class="n">sprite_batch_set_priority</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">shot_pool</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">);</span>
 </pre></div>
 <p>Priority decides <em>between</em> batches. It says nothing about what happens
 inside the one that does not fit, and the pool that loses is still cut
@@ -139,20 +138,20 @@ the order they wrote their sprites in.</p>
 <p>The same rotation fits a batch in a few lines. Each frame, a batch that
 has opted in starts drawing at the element where the previous frame
 stopped, and wraps around to the front when it reaches the end:</p>
-<div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">framer_sprite_batch_count</span><span class="p">(</span><span class="n">batch</span><span class="p">);</span>
-<span class="kt">int</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">framer_sprite_batch_start</span><span class="p">(</span><span class="n">batch</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sprite_batch_count</span><span class="p">(</span><span class="n">batch</span><span class="p">);</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sprite_batch_start</span><span class="p">(</span><span class="n">batch</span><span class="p">);</span>
 
 <span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
-<span class="w">    </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">framer_sprite_batch_get</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+<span class="w">    </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sprite_batch_get</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
 
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s_next_oam_slot</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">GBA_OAM_HW_SLOT_COUNT</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="n">framer_sprite_batch_resume_at</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+<span class="w">        </span><span class="n">sprite_batch_resume_at</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
 <span class="w">        </span><span class="k">return</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="cm">/* ... write the OAM entry for q ... */</span>
 <span class="p">}</span>
-<span class="n">framer_sprite_batch_resume_at</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="n">sprite_batch_resume_at</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 </pre></div>
 <p>When the whole batch fits, the loop finishes, the resume point goes back to
 zero and nothing rotates. When it does not fit, the element that was
@@ -175,7 +174,7 @@ batch that does not find a slot is simply not remembered, and draws from
 the front each frame, which is what a batch without flicker does anyway.
 The only change to the component itself is one byte, the flag.</p>
 <p>It is off by default, with one call to turn it on:</p>
-<div class="highlight"><pre><span></span><span class="n">framer_sprite_batch_set_flicker</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">shot_pool</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><span class="n">sprite_batch_set_flicker</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">shot_pool</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
 </pre></div>
 <p>The desktop backends ignore it, since they have no OAM and draw everything.</p>
 </div>

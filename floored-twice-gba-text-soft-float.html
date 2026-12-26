@@ -30,7 +30,7 @@
 <meta property="og:description" content="A GBA example with a lot of on-screen text ran at 18 FPS, idle, no input needed. The cost turned out to be screen-space projection math running through the ARM7TDMI's software float library once..." />
 <meta property="og:url" content="https://tprrt.tupi.fr/floored-twice-gba-text-soft-float.html" />
 <meta property="article:published_time" content="2026-10-15T22:50:00+02:00" />
-<meta property="article:modified_time" content="2026-12-14T10:06:05.793583+01:00" />
+<meta property="article:modified_time" content="2026-12-26T10:30:49.097857+01:00" />
 <meta property="article:tag" content="gba" />
 <meta property="article:tag" content="performance" />
 <meta property="article:tag" content="optimization" />
@@ -47,7 +47,7 @@
 <meta name="twitter:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
 <link rel="canonical" href="https://tprrt.tupi.fr/floored-twice-gba-text-soft-float.html" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"Floored Twice: Chasing a Soft-Float Tax in GBA Text Rendering","description":"A GBA example with a lot of on-screen text ran at 18 FPS, idle, no input needed. The cost turned out to be screen-space projection math running through the ARM7TDMI\u0027s software float library once...","datePublished":"2026-10-15T22:50:00+02:00","dateModified":"2026-12-14T10:06:05.793583+01:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/floored-twice-gba-text-soft-float.html"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Floored Twice: Chasing a Soft-Float Tax in GBA Text Rendering","description":"A GBA example with a lot of on-screen text ran at 18 FPS, idle, no input needed. The cost turned out to be screen-space projection math running through the ARM7TDMI\u0027s software float library once...","datePublished":"2026-10-15T22:50:00+02:00","dateModified":"2026-12-26T10:30:49.097857+01:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/floored-twice-gba-text-soft-float.html"}
 </script>
 
     <meta name="keywords" content="gba,performance,optimization,embedded,retro,gamedev,fixed-point,c,article" />
@@ -84,18 +84,17 @@
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">earlier article on cycle-level GBA optimization</a>
+<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">earlier article on cycle-level GBA optimization</a>
 covered the software 3D rasterizer, where two &quot;obviously correct&quot; changes
 measured as regressions once link-time optimization's inlining was counted.
 Here the same thing happens in the text renderer, with two more wrong turns
 that have nothing to do with LTO.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
-<p>Two <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> examples with a lot of on-screen text ran far below
+<p>Two examples of my game engine with a lot of on-screen text ran far below
 the 60 Hz target, both idle, nothing moving, no input needed to reproduce:
 <tt class="docutils literal">input_tester</tt> (76 of a 96-slot text sprite budget active) at roughly
 18 FPS, and <tt class="docutils literal">wordle</tt>, a word cloud of rotated labels, at roughly 14.5.
@@ -204,7 +203,7 @@ and affine flags in both ROMs.</p>
 </div>
 <div class="section" id="the-numbers">
 <h2>The numbers</h2>
-<p>Steady-state averages, <tt class="docutils literal">cycle_probe.py</tt> against <tt class="docutils literal">framer_gba_wait_vblank</tt>:</p>
+<p>Steady-state averages, <tt class="docutils literal">cycle_probe.py</tt> against <tt class="docutils literal">gba_wait_vblank</tt>:</p>
 <table border="1" class="docutils">
 <colgroup>
 <col width="25%" />
@@ -242,7 +241,7 @@ the 18 FPS HUD case.</p>
 <div class="section" id="what-is-left">
 <h2>What is left</h2>
 <p>~3.5% is not the fix for an 18 FPS scene. The per-entity layout call and
-<tt class="docutils literal">framer_color_bank_acquire()</tt> were never bracketed like the projection math,
+<tt class="docutils literal">color_bank_acquire()</tt> were never bracketed like the projection math,
 and either may hold more cost. Next step: the same two-breakpoint measurement
 on them.</p>
 </div>

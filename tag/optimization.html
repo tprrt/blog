@@ -70,7 +70,7 @@
 <p>The <a class="reference external" href="https://tprrt.tupi.fr/floored-twice-gba-text-soft-float.html">previous article</a> fixed the dominant cost in
 <tt class="docutils literal">gba_text_render_system</tt>, screen-space projection math running through the
 ARM7TDMI's software float library, and left two functions unmeasured:
-<tt class="docutils literal">framer_color_bank_acquire()</tt>, and the per-line layout call that decides
+<tt class="docutils literal">color_bank_acquire()</tt>, and the per-line layout call that decides
 how many hardware sprites a string needs. Both run once per text line at the
 same place in the loop.</p>
 <p>One had a soft-float cost. The other is a handful of integer instructions
@@ -78,15 +78,14 @@ that only looked suspicious because the compiler had inlined it out of
 sight.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 </div>
-<div class="section" id="the-confession-framer-color-bank-acquire">
-<h2>The confession: <tt class="docutils literal">framer_color_bank_acquire()</tt></h2>
+<div class="section" id="the-confession-color-bank-acquire">
+<h2>The confession: <tt class="docutils literal">color_bank_acquire()</tt></h2>
 <p>GBA sprites index into one of 16 hardware palette banks.
-<tt class="docutils literal">framer_color_bank_acquire()</tt> picks the bank for a tint color: reuse an
+<tt class="docutils literal">color_bank_acquire()</tt> picks the bank for a tint color: reuse an
 exact match, reuse the least-recently-used bank if the color is close enough,
 or claim a free one. It runs once per text line.</p>
 <p>The matching loop compares each bank's stored color with the incoming one:</p>
@@ -128,13 +127,13 @@ there is correct, and the scenes checked below are unaffected.</p>
 </div>
 <div class="section" id="the-alibi-the-layout-call">
 <h2>The alibi: the layout call</h2>
-<p>Under <tt class="docutils literal"><span class="pre">-O3</span></tt> and LTO, <tt class="docutils literal">framer_oam_layout_string()</tt> has no symbol left: it is
+<p>Under <tt class="docutils literal"><span class="pre">-O3</span></tt> and LTO, <tt class="docutils literal">oam_layout_string()</tt> has no symbol left: it is
 inlined into <tt class="docutils literal">gba_text_render_system</tt>, like the sub-functions the previous
 article had to find with <tt class="docutils literal"><span class="pre">arm-none-eabi-objdump</span> <span class="pre">-dS</span></tt>. The source:</p>
 <div class="highlight"><pre><span></span><span class="n">remaining</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">char_count</span><span class="p">;</span>
 <span class="n">offset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">remaining</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">FRAMER_OAM_MAX_SPRITES_PER_TEXT</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">remaining</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">OAM_MAX_SPRITES_PER_TEXT</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">remaining</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">remaining</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span>
 <span class="w">    </span><span class="cm">/* ... fill out one sprite-group descriptor ... */</span>
 <span class="w">    </span><span class="n">offset</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
@@ -143,7 +142,7 @@ article had to find with <tt class="docutils literal"><span class="pre">arm-none
 <span class="p">}</span>
 </pre></div>
 <p>Integer arithmetic, at most ten iterations
-(<tt class="docutils literal">FRAMER_OAM_MAX_SPRITES_PER_TEXT</tt>), no float. It looked cheap, but the
+(<tt class="docutils literal">OAM_MAX_SPRITES_PER_TEXT</tt>), no float. It looked cheap, but the
 previous article's two &quot;obvious&quot; fixes that measured as regressions are
 reason enough to measure it.</p>
 <p>The disassembly showed the compiler had fully unrolled the loop into ten
@@ -155,7 +154,7 @@ recorded 40 hits in steady state. The first call took about 176 cycles, and
 every later one 114-128, averaging about 119. The spread follows the source:
 a label needing one more four-character sprite group costs a few more cycles.</p>
 <p>For scale: the projection math cost 7400-17000 cycles per transition,
-<tt class="docutils literal">framer_color_bank_acquire()</tt> 3300 before its fix, layout 119.
+<tt class="docutils literal">color_bank_acquire()</tt> 3300 before its fix, layout 119.
 <tt class="docutils literal">input_tester</tt> draws 19 or 20 lines per frame at its 76-of-96 OAM budget, so
 the whole layout pass costs roughly 2300-2500 cycles against a 660650-684800
 cycle frame, about a third of one percent. There is nothing to fix.</p>
@@ -184,7 +183,7 @@ different kind of change.</p>
 
                 <div class="info">
                     <a href="https://tprrt.tupi.fr/one-confession-one-alibi-gba-text-performance.html">posted at 18:40</a>
-                    &nbsp;&middot;&nbsp;5 min read
+                    &nbsp;&middot;&nbsp;4 min read
                     &nbsp;&middot;&nbsp;<a href="https://tprrt.tupi.fr/category/gamedev.html" rel="tag">gamedev</a>
                     &nbsp;&middot;
                     &nbsp;<a href="https://tprrt.tupi.fr/tag/gba.html" class="tags">gba</a>
@@ -208,18 +207,17 @@ different kind of change.</p>
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">earlier article on cycle-level GBA optimization</a>
+<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">earlier article on cycle-level GBA optimization</a>
 covered the software 3D rasterizer, where two &quot;obviously correct&quot; changes
 measured as regressions once link-time optimization's inlining was counted.
 Here the same thing happens in the text renderer, with two more wrong turns
 that have nothing to do with LTO.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
-<p>Two <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> examples with a lot of on-screen text ran far below
+<p>Two examples of my game engine with a lot of on-screen text ran far below
 the 60 Hz target, both idle, nothing moving, no input needed to reproduce:
 <tt class="docutils literal">input_tester</tt> (76 of a 96-slot text sprite budget active) at roughly
 18 FPS, and <tt class="docutils literal">wordle</tt>, a word cloud of rotated labels, at roughly 14.5.
@@ -328,7 +326,7 @@ and affine flags in both ROMs.</p>
 </div>
 <div class="section" id="the-numbers">
 <h2>The numbers</h2>
-<p>Steady-state averages, <tt class="docutils literal">cycle_probe.py</tt> against <tt class="docutils literal">framer_gba_wait_vblank</tt>:</p>
+<p>Steady-state averages, <tt class="docutils literal">cycle_probe.py</tt> against <tt class="docutils literal">gba_wait_vblank</tt>:</p>
 <table border="1" class="docutils">
 <colgroup>
 <col width="25%" />
@@ -366,7 +364,7 @@ the 18 FPS HUD case.</p>
 <div class="section" id="what-is-left">
 <h2>What is left</h2>
 <p>~3.5% is not the fix for an 18 FPS scene. The per-entity layout call and
-<tt class="docutils literal">framer_color_bank_acquire()</tt> were never bracketed like the projection math,
+<tt class="docutils literal">color_bank_acquire()</tt> were never bracketed like the projection math,
 and either may hold more cost. Next step: the same two-breakpoint measurement
 on them.</p>
 </div>
@@ -399,18 +397,17 @@ on them.</p>
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">GBA cycle-level optimization article</a> and the
+<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">GBA cycle-level optimization article</a> and the
 one on <a class="reference external" href="https://tprrt.tupi.fr/nds-point-light-falloff-fixed-function-gpu.html">faking point lights on the DS GPU</a> share a
 premise: these CPUs have no floating-point unit, and every vertex costs
 something somewhere. The GBA pays in rasterizer cycles. The DS has a hardware
 3D engine, so it pays elsewhere, in a part of the frame I had not looked at.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
-<p>The <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> <tt class="docutils literal">spinning_shapes</tt> example puts a cube, a sphere and
+<p>The <tt class="docutils literal">spinning_shapes</tt> example of my game engine puts a cube, a sphere and
 a cone on screen, each rotating, and a button toggles between drawing them
 solid and drawing them as wireframes. On the DS it ran at 60 FPS in solid
 and about 20 in wireframe. Wireframe should be cheaper: fewer pixels filled,
@@ -463,10 +460,10 @@ result in a global per render mode:</p>
 <div class="highlight"><pre><span></span><span class="k">volatile</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">g_diag_ticks</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span><span class="w">   </span><span class="cm">/* [0] solid, [1] wireframe */</span>
 <span class="k">volatile</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">g_diag_count</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
 
-<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">nds_hw3d_render_system</span><span class="p">(</span><span class="n">framer_iter_t</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="p">)</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">nds_hw3d_render_system</span><span class="p">(</span><span class="n">iter_t</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="p">)</span>
 <span class="p">{</span>
-<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">framer_render_mode_get_override</span><span class="p">()</span><span class="w"> </span><span class="o">==</span>
-<span class="w">            </span><span class="n">FRAMER_RENDER_MODE_FORCE_WIREFRAME</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">render_mode_get_override</span><span class="p">()</span><span class="w"> </span><span class="o">==</span>
+<span class="w">            </span><span class="n">RENDER_MODE_FORCE_WIREFRAME</span><span class="p">;</span>
 
 <span class="w">    </span><span class="n">cpuStartTiming</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
 <span class="w">    </span><span class="n">nds_hw3d_render_system_impl</span><span class="p">(</span><span class="n">it</span><span class="p">);</span><span class="w">   </span><span class="cm">/* the real system, unchanged */</span>
@@ -679,14 +676,14 @@ face-coloured one. They are next, measured the same way.</p>
 
             <article class="post">
                 <h2 class="title">
-                    <a href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html" rel="bookmark" title="Permanent Link to &quot;Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA&quot;">Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA</a>
+                    <a href="https://tprrt.tupi.fr/gba-performance-optimization.html" rel="bookmark" title="Permanent Link to &quot;Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA&quot;">Squeezing Cycles: Optimizing a Software 3D Renderer for the GBA</a>
                 </h2>
 
 
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p><a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> is a small cross-platform ECS game engine I am building, with
+<p>I am building a small cross-platform ECS game engine, with
 backends from desktop OpenGL/Vulkan down to bare software rendering on 8/16-bit
 consoles. The Game Boy Advance backend renders textured and shaded 3D meshes
 (cubes, cones, spheres) through a CPU-only software rasterizer on a 16.78MHz
@@ -695,9 +692,8 @@ and every divide is a library call, and every pixel is a CPU read-modify-write
 into VRAM.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 <div class="figure align-center">
 <img alt="examples/simple_cube running in mGBA — a single shaded, rotating cube" src="https://tprrt.tupi.fr/static/images/gba-performance/simple_cube.png" />
@@ -771,7 +767,7 @@ on <tt class="docutils literal">examples/spinning_shapes</tt>.</p>
 </div>
 <div class="section" id="technique-2-a-lut-instead-of-sinf-cosf">
 <h2>Technique 2: a LUT instead of sinf()/cosf()</h2>
-<p><tt class="docutils literal">framer_transform_get_matrix()</tt>, the shared cross-platform transform code,
+<p><tt class="docutils literal">transform_get_matrix()</tt>, the shared cross-platform transform code,
 builds rotation matrices with cglm's <tt class="docutils literal"><span class="pre">glm_rotate_{x,y,z}()</span></tt>, which call
 <tt class="docutils literal">cosf()</tt>/<tt class="docutils literal">sinf()</tt>. On desktop that is a couple of FPU instructions. On the
 GBA it is a soft-float libm round trip per axis, per object, per frame.</p>
@@ -856,7 +852,7 @@ calls per triangle.</p>
 </div>
 <div class="section" id="technique-4-an-ecs-dispatch-early-out">
 <h2>Technique 4: an ECS dispatch early-out</h2>
-<p>Not every win is in the renderer. <tt class="docutils literal">framer_world_progress()</tt>, the ECS
+<p>Not every win is in the renderer. <tt class="docutils literal">world_progress()</tt>, the ECS
 scheduler's per-frame loop, walked every registered system's full entity range
 every frame, including systems whose query needs a component type that <strong>no
 entity in the scene has ever had</strong>. <tt class="docutils literal">simple_cube</tt> registers
@@ -1066,7 +1062,7 @@ here rather than chasing harder-to-verify returns from more soft-float removal.<
 </div>
 <div class="section" id="what-s-next">
 <h2>What's next</h2>
-<p>The GBA backend was the first test of whether framer-engine's approach (an ECS
+<p>The GBA backend was the first test of whether the engine's approach (an ECS
 with 3D, software-rendered, no FPU) holds up on constrained hardware. The next
 targets step up in capability: 32-bit-era consoles like the PlayStation 1, and
 handhelds with 3D acceleration (PSP, Nintendo DS, 3DS). The goal is an engine
@@ -1085,7 +1081,7 @@ these tricks carry over is for later articles.</p>
                 <div class="clear"></div>
 
                 <div class="info">
-                    <a href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">posted at 22:12</a>
+                    <a href="https://tprrt.tupi.fr/gba-performance-optimization.html">posted at 22:12</a>
                     &nbsp;&middot;&nbsp;15 min read
                     &nbsp;&middot;&nbsp;<a href="https://tprrt.tupi.fr/category/gamedev.html" rel="tag">gamedev</a>
                     &nbsp;&middot;

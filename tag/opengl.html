@@ -68,7 +68,7 @@
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
 <p>The <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">previous article</a> described the static, no-heap
-Entity Component System <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> runs on GBA and NDS: fixed tables of
+Entity Component System my game engine runs on GBA and NDS: fixed tables of
 component slots and entities, sized for a machine with no <tt class="docutils literal">malloc()</tt>. With
 today's component set the table has room for 64 real entities. A caravan-style
 vertical shoot-'em-up, the engine's first playable milestone, wants several
@@ -76,9 +76,8 @@ hundred bullets on screen in a dense pattern. The entity table cannot grow to
 fit that, and the pattern cannot cap itself at 64 shots.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 <p>The usual answer is not to make every bullet an entity. The simulation, a flat
 array of structs advanced by one system, was easy. Drawing that array without
@@ -106,13 +105,13 @@ different design that happens to render the same pixels.</p>
 </div>
 <div class="section" id="the-second-answer-an-entity-that-stands-for-many">
 <h2>The second answer: an entity that stands for many</h2>
-<p><a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> already had a component for this class of problem: a
+<p>The engine already had a component for this class of problem: a
 <tt class="docutils literal">Tilemap</tt> is one entity whose component points at a grid the owner keeps,
 and the renderer draws the whole grid from that entity. Nothing in &quot;many drawn
 things, one external memory, one component pointing at it&quot; is specific to
 tiles. The rewrite generalizes it as <tt class="docutils literal">SpriteBatch</tt>, and the bullet pool
 becomes one more caller instead of a bespoke path:</p>
-<div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">framer_batch_sprite</span><span class="w"> </span><span class="p">{</span>
+<div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">batch_sprite</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kt">int32_t</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w">       </span><span class="cm">/* center, world units, fixed point */</span>
 <span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">texture</span><span class="p">;</span>
 <span class="w">    </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">frame</span><span class="p">;</span>
@@ -125,10 +124,10 @@ becomes one more caller instead of a bespoke path:</p>
 <span class="w">    </span><span class="kt">uint16_t</span><span class="w"> </span><span class="n">stride</span><span class="p">;</span><span class="w">      </span><span class="cm">/* bytes between elements */</span>
 <span class="p">};</span>
 </pre></div>
-<p>A <tt class="docutils literal">framer_bullet</tt> has its own <tt class="docutils literal">struct framer_batch_sprite</tt> as its first
+<p>A <tt class="docutils literal">bullet</tt> has its own <tt class="docutils literal">struct batch_sprite</tt> as its first
 field, so the pool's storage array <em>is</em> the <tt class="docutils literal">SpriteBatch</tt> element array, with
 no copy and no second buffer to keep in sync.
-<tt class="docutils literal">framer_bullet_pool_entity_create()</tt> gives the pool's one entity a
+<tt class="docutils literal">bullet_pool_entity_create()</tt> gives the pool's one entity a
 <tt class="docutils literal">BulletPool</tt> component, stepped each frame by a physics system, and a
 <tt class="docutils literal">SpriteBatch</tt> component built from the same array, drawn each frame by the
 renderer. Every draw phase still iterates a query and draws what it finds.
@@ -149,12 +148,12 @@ import function itself registers is present on the world.</p>
 <div class="highlight"><pre><span></span><span class="cm">/* Wrong: Sprite is registered by the renderer&#39;s own import, before</span>
 <span class="cm"> * this function ever runs -- it says nothing about whether THIS</span>
 <span class="cm"> * function has run on this particular world. */</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s_world</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">world</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">FRAMER_COMPONENT_IS_REGISTERED</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">Sprite</span><span class="p">))</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s_world</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">world</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">COMPONENT_IS_REGISTERED</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">Sprite</span><span class="p">))</span>
 <span class="w">    </span><span class="k">return</span><span class="p">;</span>
 </pre></div>
 <p>On a fresh world reusing a previous world's address, <tt class="docutils literal">Sprite</tt> is already
 registered by the caller, earlier in the same
-<tt class="docutils literal">framer_sprite_system_import()</tt>, before the guard runs. The check reports
+<tt class="docutils literal">sprite_system_import()</tt>, before the guard runs. The check reports
 &quot;already set up&quot; on the first call and the function returns without
 registering <tt class="docutils literal">SpriteBatch</tt> or its draw system. Sprites drew; batches never
 did.</p>
@@ -163,7 +162,7 @@ element, read the pixel back, expect it filled) passed on the software and
 OpenGL backends and failed on Vulkan, whose suite happened to run a batch test
 on a world at an address a prior test had used. The fix checks the component
 this function registers:</p>
-<div class="highlight"><pre><span></span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s_world</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">world</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">FRAMER_COMPONENT_IS_REGISTERED</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">SpriteBatch</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s_world</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">world</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">COMPONENT_IS_REGISTERED</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">SpriteBatch</span><span class="p">))</span>
 <span class="w">    </span><span class="k">return</span><span class="p">;</span>
 </pre></div>
 <p>The OpenGL and software backends had the identical guard, found by
@@ -174,13 +173,13 @@ verified.</p>
 <h2>Bug 2 (OpenGL): reading back a write that hasn't happened yet</h2>
 <p>The OpenGL backend compiles its default shaders lazily, on first request, and
 caches them in the world's <tt class="docutils literal">Shader</tt> singleton component:</p>
-<div class="highlight"><pre><span></span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">shader</span><span class="w"> </span><span class="o">*</span><span class="n">shaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FRAMER_GET</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">FRAMER_ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="n">Shader</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">shader</span><span class="w"> </span><span class="o">*</span><span class="n">shaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GET</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="n">Shader</span><span class="p">);</span>
 <span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">shaders</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sprite</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">framer_shader_create</span><span class="p">(...);</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sprite</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">shader_create</span><span class="p">(...);</span>
 <span class="w">    </span><span class="cm">/* ... compile the other three default shaders ... */</span>
 
-<span class="w">    </span><span class="n">FRAMER_SET</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">FRAMER_ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="n">Shader</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">sprite_shader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sprite</span><span class="p">,</span><span class="w"> </span><span class="cm">/* ... */</span><span class="p">);</span>
-<span class="w">    </span><span class="n">shaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FRAMER_GET</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">FRAMER_ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="n">Shader</span><span class="p">);</span>
+<span class="w">    </span><span class="n">SET</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="n">Shader</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">sprite_shader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sprite</span><span class="p">,</span><span class="w"> </span><span class="cm">/* ... */</span><span class="p">);</span>
+<span class="w">    </span><span class="n">shaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GET</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="n">Shader</span><span class="p">);</span>
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">shaders</span><span class="p">)</span>
 <span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
@@ -194,18 +193,18 @@ caches them in the world's <tt class="docutils literal">Shader</tt> singleton co
 issued inside a running system is staged and merged once every system in that
 step has finished. A second system in the same step can see it, but the call
 that made the write cannot read it back. That is an ordinary property of this
-ECS. Every other caller of <tt class="docutils literal">framer_shader_get_default()</tt> came after something
+ECS. Every other caller of <tt class="docutils literal">shader_get_default()</tt> came after something
 upstream (loading a level, spawning a player) had already asked for a shader on
 an earlier frame, so the singleton existed.</p>
 <p>The <tt class="docutils literal">SpriteBatch</tt> draw system is the first thing in a new scene with nothing
 upstream: no mesh, no plain sprite, just a bullet pool's entity. On the first
-frame its render system is the first caller of <tt class="docutils literal">framer_shader_get_default()</tt>.
+frame its render system is the first caller of <tt class="docutils literal">shader_get_default()</tt>.
 The write lands, the read-back in the same call finds nothing, the function
 returns 0, and that frame renders every batch element with no shader bound.
 The ECS timing is fine; the fix stops reading back what was just staged:</p>
 <div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">shader</span><span class="w"> </span><span class="n">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">sprite_shader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sprite</span><span class="p">,</span><span class="w"> </span><span class="cm">/* ... */</span><span class="p">};</span>
 
-<span class="n">framer_component_set</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">FRAMER_ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="n">FRAMER_ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="o">&amp;</span><span class="n">created</span><span class="p">);</span>
+<span class="n">component_set</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="n">ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="n">ID</span><span class="p">(</span><span class="n">Shader</span><span class="p">),</span><span class="w"> </span><span class="o">&amp;</span><span class="n">created</span><span class="p">);</span>
 <span class="k">return</span><span class="w"> </span><span class="n">shader_of_type</span><span class="p">(</span><span class="o">&amp;</span><span class="n">created</span><span class="p">,</span><span class="w"> </span><span class="n">type</span><span class="p">);</span>
 </pre></div>
 </div>
@@ -241,12 +240,12 @@ frame 1200: c81e28 ffdc50 fffff0 ff7828 c81e28   (bullet, still)
 </pre></div>
 <p>The fix declares the order explicitly instead of relying on registration
 order, on every desktop backend:</p>
-<div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">framer_system_dep</span><span class="w"> </span><span class="n">batch_deps</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">system_dep</span><span class="w"> </span><span class="n">batch_deps</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="p">{.</span><span class="n">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;sprite_render_system&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">after</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">}};</span>
 
-<span class="n">framer_system_register</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sprite_batch_render_system&quot;</span><span class="p">,</span>
-<span class="w">                        </span><span class="n">FRAMER_PHASE_ON_UPDATE</span><span class="p">,</span>
-<span class="w">                        </span><span class="n">sprite_batch_render_system</span><span class="p">,</span><span class="w"> </span><span class="n">bq</span><span class="p">,</span><span class="w"> </span><span class="n">batch_deps</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="n">system_register</span><span class="p">(</span><span class="n">world</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sprite_batch_render_system&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="n">PHASE_ON_UPDATE</span><span class="p">,</span>
+<span class="w">                </span><span class="n">sprite_batch_render_system</span><span class="p">,</span><span class="w"> </span><span class="n">bq</span><span class="p">,</span><span class="w"> </span><span class="n">batch_deps</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
 </pre></div>
 <p>A new renderer test pins it down: a red entity sprite and a white batch
 element on the same pixels, asserting the pixel reads back red.</p>
@@ -267,7 +266,7 @@ Vulkan alike.</p>
 </div>
 <div class="section" id="where-this-goes-next">
 <h2>Where this goes next</h2>
-<p><tt class="docutils literal">FRAMER_STATIC_MAX_COMPONENTS</tt> (40) and <tt class="docutils literal">FRAMER_STATIC_MAX_ENTITIES</tt> (104,
+<p><tt class="docutils literal">STATIC_MAX_COMPONENTS</tt> (40) and <tt class="docutils literal">STATIC_MAX_ENTITIES</tt> (104,
 leaving 64 for game use) both grew slightly to fit the new component without
 pushing the pooled storage past EWRAM on GBA. What remains for the bullet pool
 is measuring and documenting the per-target bullet ceiling. The capacity

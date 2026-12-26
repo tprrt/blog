@@ -30,7 +30,7 @@
 <meta property="og:description" content="A per-object dithering offset that looked correct collapsed sixteen possible values down to two on real hardware. The fix shipped, then turned out to have a subtler version of the same bug. What..." />
 <meta property="og:url" content="https://tprrt.tupi.fr/gba-dither-offset-separation.html" />
 <meta property="article:published_time" content="2026-08-13T11:00:00+02:00" />
-<meta property="article:modified_time" content="2026-12-14T10:06:05.793583+01:00" />
+<meta property="article:modified_time" content="2026-12-26T10:30:49.096858+01:00" />
 <meta property="article:tag" content="gba" />
 <meta property="article:tag" content="rendering" />
 <meta property="article:tag" content="dithering" />
@@ -45,7 +45,7 @@
 <meta name="twitter:image" content="https://tprrt.tupi.fr/static/linux-512.webp" />
 <link rel="canonical" href="https://tprrt.tupi.fr/gba-dither-offset-separation.html" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"Sixteen Offsets, Two Patterns: Debugging GBA\u0027s Ordered-Dither Translucency","description":"A per-object dithering offset that looked correct collapsed sixteen possible values down to two on real hardware. The fix shipped, then turned out to have a subtler version of the same bug. What...","datePublished":"2026-08-13T11:00:00+02:00","dateModified":"2026-12-14T10:06:05.793583+01:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/gba-dither-offset-separation.html"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Sixteen Offsets, Two Patterns: Debugging GBA\u0027s Ordered-Dither Translucency","description":"A per-object dithering offset that looked correct collapsed sixteen possible values down to two on real hardware. The fix shipped, then turned out to have a subtler version of the same bug. What...","datePublished":"2026-08-13T11:00:00+02:00","dateModified":"2026-12-26T10:30:49.096858+01:00","author":{"@type":"Person","name":"tperrot"},"image":"https://tprrt.tupi.fr/static/linux-512.webp","url":"https://tprrt.tupi.fr/gba-dither-offset-separation.html"}
 </script>
 
     <meta name="keywords" content="gba,rendering,dithering,embedded,retro,gamedev,article" />
@@ -82,7 +82,7 @@
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The two previous GBA articles, on <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">cycle-level optimization</a> and the <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">no-heap ECS</a>
+<p>The two previous GBA articles, on <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">cycle-level optimization</a> and the <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">no-heap ECS</a>
 underneath it, were about working around hardware with no float unit and no
 polygon fill. This one is about an older constraint on the same hardware: the
 GBA's Mode 4 framebuffer is 8bpp indexed, and its palette is a single
@@ -90,9 +90,9 @@ unbuffered 256-entry table with no double-buffering and no VBlank gating on
 writes. Reassigning a palette slot recolors every pixel already on screen that
 uses it, immediately, mid-frame if the timing is unlucky.</p>
 <p>That rules out blending per pixel and allocating the result a palette slot on
-the fly. Blending would also be too slow. <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a>'s GBA backend
+the fly. Blending would also be too slow. My game engine's GBA backend
 rasterizes 3D faces in software on a 16.78 MHz ARM7TDMI with no hardware alpha
-unit, and the <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">earlier optimization article</a> spent
+unit, and the <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">earlier optimization article</a> spent
 its length shaving cycles off this rasterizer's inner loop. Blending means
 mixing source and destination colors and resolving the result to a palette
 index for every covered pixel of every translucent face, every frame.
@@ -103,9 +103,8 @@ using a fixed Bayer matrix, so the <em>density</em> of drawn pixels approximates
 alpha.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 <p>That part worked the first time. What failed, twice and in two different ways,
 both visible only on real hardware, was making overlapping translucent objects

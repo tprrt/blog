@@ -67,18 +67,17 @@
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">GBA cycle-level optimization article</a> and the
+<p>The <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">GBA cycle-level optimization article</a> and the
 one on <a class="reference external" href="https://tprrt.tupi.fr/nds-point-light-falloff-fixed-function-gpu.html">faking point lights on the DS GPU</a> share a
 premise: these CPUs have no floating-point unit, and every vertex costs
 something somewhere. The GBA pays in rasterizer cycles. The DS has a hardware
 3D engine, so it pays elsewhere, in a part of the frame I had not looked at.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
-<p>The <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> <tt class="docutils literal">spinning_shapes</tt> example puts a cube, a sphere and
+<p>The <tt class="docutils literal">spinning_shapes</tt> example of my game engine puts a cube, a sphere and
 a cone on screen, each rotating, and a button toggles between drawing them
 solid and drawing them as wireframes. On the DS it ran at 60 FPS in solid
 and about 20 in wireframe. Wireframe should be cheaper: fewer pixels filled,
@@ -131,10 +130,10 @@ result in a global per render mode:</p>
 <div class="highlight"><pre><span></span><span class="k">volatile</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">g_diag_ticks</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span><span class="w">   </span><span class="cm">/* [0] solid, [1] wireframe */</span>
 <span class="k">volatile</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">g_diag_count</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
 
-<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">nds_hw3d_render_system</span><span class="p">(</span><span class="n">framer_iter_t</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="p">)</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">nds_hw3d_render_system</span><span class="p">(</span><span class="n">iter_t</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="p">)</span>
 <span class="p">{</span>
-<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">framer_render_mode_get_override</span><span class="p">()</span><span class="w"> </span><span class="o">==</span>
-<span class="w">            </span><span class="n">FRAMER_RENDER_MODE_FORCE_WIREFRAME</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">render_mode_get_override</span><span class="p">()</span><span class="w"> </span><span class="o">==</span>
+<span class="w">            </span><span class="n">RENDER_MODE_FORCE_WIREFRAME</span><span class="p">;</span>
 
 <span class="w">    </span><span class="n">cpuStartTiming</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
 <span class="w">    </span><span class="n">nds_hw3d_render_system_impl</span><span class="p">(</span><span class="n">it</span><span class="p">);</span><span class="w">   </span><span class="cm">/* the real system, unchanged */</span>
@@ -354,10 +353,10 @@ face-coloured one. They are next, measured the same way.</p>
 
                 <div class="section" id="introduction">
 <h2>Introduction</h2>
-<p>The previous two articles, on <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization-framer-engine.html">cycle-level optimization</a> and the <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">no-heap ECS</a>
+<p>The previous two articles, on <a class="reference external" href="https://tprrt.tupi.fr/gba-performance-optimization.html">cycle-level optimization</a> and the <a class="reference external" href="https://tprrt.tupi.fr/static-ecs-no-heap-retro-platforms.html">no-heap ECS</a>
 underneath it, were about the Game Boy Advance: an FPU-less CPU with no polygon
 fill, where every trick avoids soft-float calls and VRAM writes. The Nintendo
-DS backend in <a class="reference external" href="https://github.com/tprrt/framer-engine">framer-engine</a> is the opposite kind of target. It has a
+DS backend of my game engine is the opposite kind of target. It has a
 fixed-function 3D GPU with hardware transform, lighting and rasterization.
 That should make lighting the easy part, but the constraint only moves from
 &quot;the CPU can't do float math&quot; to &quot;the GPU can't do what you ask and renders
@@ -367,14 +366,13 @@ that gets closer to point-light falloff without leaving the GPU's lighting
 hardware for a software fallback.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last"><tt class="docutils literal"><span class="pre">framer-engine</span></tt> is a personal side project. The source code will be
-made publicly available once the engine reaches a sufficient level of
-maturity.</p>
+<p class="last">The engine is a personal side project. Its source code will be
+published once it is mature enough.</p>
 </div>
 </div>
 <div class="section" id="the-hardware-constraint">
 <h2>The hardware constraint</h2>
-<p>Every light in framer-engine (directional, point or spot) is the same
+<p>Every light in the engine (directional, point or spot) is the same
 <tt class="docutils literal">struct light</tt> component, and every backend (GBA's software rasterizer,
 desktop OpenGL/Vulkan/software, and this one) is expected to shade point lights
 with distance falloff: brighter when closer, fading to nothing at the light's
