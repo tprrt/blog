@@ -56,7 +56,168 @@
         </div>
     </header>
     <div id="wrapper">
-        <div id="content">            <h4 class="date">May 13, 2026</h4>
+        <div id="content">            <h4 class="date">Jan 02, 2027</h4>
+
+            <article class="post">
+                <h2 class="title">
+                    <a href="https://tprrt.tupi.fr/open-source-contributions-2026.html" rel="bookmark" title="Permanent Link to &quot;My Open-Source Contributions, 2026&quot;">My Open-Source Contributions, 2026</a>
+                </h2>
+
+
+
+                <p>In 2026, 83 of my commits landed in the repositories below. I counted commits
+merged between 1 January and 31 December, whatever the year they were written.</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="75%" />
+<col width="25%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Project</th>
+<th class="head">Commits</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>Linux</td>
+<td>5</td>
+</tr>
+<tr><td>U-Boot</td>
+<td>3</td>
+</tr>
+<tr><td>openembedded-core</td>
+<td>7</td>
+</tr>
+<tr><td>BitBake</td>
+<td>6</td>
+</tr>
+<tr><td>meta-selinux</td>
+<td>3</td>
+</tr>
+<tr><td>meta-virtualization</td>
+<td>2</td>
+</tr>
+<tr><td>meta-openembedded</td>
+<td>1</td>
+</tr>
+<tr><td>meta-sifive</td>
+<td>15</td>
+</tr>
+<tr><td>freedom-u-sdk</td>
+<td>15</td>
+</tr>
+<tr><td>Snagboot</td>
+<td>12</td>
+</tr>
+<tr><td>Elixir</td>
+<td>9</td>
+</tr>
+<tr><td>Recalbox (release branch)</td>
+<td>3</td>
+</tr>
+<tr><td>RetroArch (as co-author)</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>Three more are in U-Boot's <tt class="docutils literal">next</tt> branch. The <a class="reference external" href="https://tprrt.tupi.fr/pages/contributions.html">contributions page</a> has the
+totals for all years.</p>
+<div class="section" id="linux-ten-versions-for-one-microcontroller">
+<h2>Linux: ten versions for one microcontroller</h2>
+<p>The AAEON SRG-IMX8P board has a microcontroller on I2C that provides GPIOs and
+a watchdog. The series adds its <a class="reference external" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=001731afc45c">MFD driver</a>, a <a class="reference external" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=10237675f88d">GPIO driver</a>, a <a class="reference external" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7f99cacfe279">watchdog
+driver</a> and the device tree bindings. I wrote the drivers with Jérémie
+Dautheribes.</p>
+<p>The first version went out on 12 December 2025 as eight patches, the tenth on
+20 November 2026 as five. Lee Jones applied it a week later. It reached Linus
+Torvalds' tree after v7.4 was tagged, so it will ship in the next
+release.</p>
+<p>Two details of the hardware shaped the code:</p>
+<ul class="simple">
+<li>The microcontroller wants a STOP between a command and its response, so a read
+is two I2C transfers. Both run under the bus lock, or another device's
+transfer could land in between.</li>
+<li>Its watchdog expires after 25 seconds, and that cannot be changed. The kernel
+pings it in the background to offer a default timeout of 240 seconds.</li>
+</ul>
+</div>
+<div class="section" id="u-boot-a-backlight-that-reset-the-board">
+<h2>U-Boot: a backlight that reset the board</h2>
+<p>On a 32-bit STM32 timer, the PWM driver computed its divisor as the largest
+counter value plus one, in 32 bits. The sum wrapped to zero, and setting up a
+backlight on such a timer reset the board. <a class="reference external" href="https://github.com/u-boot/u-boot/commit/50eeecaf6229">The fix</a> does the division in 64
+bits.</p>
+<p>Two smaller fixes landed in October. The <tt class="docutils literal">mvneta</tt> network driver never gave
+back the descriptor of an <a class="reference external" href="https://github.com/u-boot/u-boot/commit/e8aa87c578b9">oversized frame</a>, which blocked its receive queue.
+<tt class="docutils literal">mtest</tt> now refuses a range whose start and end are equal.</p>
+<p><a class="reference external" href="https://github.com/u-boot/u-boot/commit/bab6676d0e1a">BeagleV-Ahead support</a> is in <tt class="docutils literal">next</tt>, with its documentation and the
+single-rank memory setup the board needs.</p>
+</div>
+<div class="section" id="yocto-and-openembedded">
+<h2>Yocto and OpenEmbedded</h2>
+<p><strong>npm in BitBake.</strong> The <tt class="docutils literal">npm</tt> and <tt class="docutils literal">npmsw</tt> fetchers had been disabled because
+<tt class="docutils literal">npm</tt> took its checksums from the registry. Whoever controls the registry
+controls both the archive and its checksum, so the check proved nothing. <a class="reference external" href="https://git.openembedded.org/bitbake/commit/?id=9e45e00a2009">They
+are enabled again</a>, and the <tt class="docutils literal">npm</tt> checksums now come from the recipe. The
+tests that were skipped run again.</p>
+<p><strong>Crates in BitBake.</strong> The version check no longer offers a crate version that
+its author has <a class="reference external" href="https://git.openembedded.org/bitbake/commit/?id=0d757e8dfff7">yanked</a>.</p>
+<p><strong>LTO and build paths.</strong> With link-time optimization, some objects kept the path
+of the build directory, and the <tt class="docutils literal">buildpaths</tt> check failed. I disabled LTO for
+the four recipes where I met it: <tt class="docutils literal">sqlite3</tt> in openembedded-core, and
+<tt class="docutils literal">libsepol</tt>, <tt class="docutils literal">libselinux</tt> and <tt class="docutils literal">libsemanage</tt> in meta-selinux.</p>
+<p><strong>Packages.</strong> <tt class="docutils literal">rasdaemon</tt> can be installed <a class="reference external" href="https://git.openembedded.org/meta-openembedded/commit/?id=ad75f0da3e81">without Python</a>, since the one tool
+that needs it has its own package. meta-virtualization has a recipe for
+<a class="reference external" href="https://git.yoctoproject.org/meta-virtualization/commit/?id=9b278b2a7e19">fuse-overlayfs-snapshotter</a>, which lets containerd run where the kernel's
+overlayfs is not available. OpenSBI went to 1.8, 1.8.1, then 1.9.</p>
+</div>
+<div class="section" id="risc-v-the-sifive-layers">
+<h2>RISC-V: the SiFive layers</h2>
+<p>Bootlin maintains meta-sifive and Freedom-U-SDK with SiFive. I prepared two
+releases in 2026: 2026.01, on Yocto Whinlatter and Linux 6.18, and 2026.07 LTS,
+on Wrynose. I wrote <a class="reference external" href="https://bootlin.com/blog/updated-yocto-support-for-sifive-risc-v-platforms-2/">a post on the Bootlin blog</a> about what changed since 2022.</p>
+</div>
+<div class="section" id="tools-snagboot-and-elixir">
+<h2>Tools: Snagboot and Elixir</h2>
+<p>Snagboot recovers and flashes boards over USB. It can now start a <a class="reference external" href="https://github.com/bootlin/snagboot/commit/7e0eb1d19ce8">T-Head
+TH1520</a> from its ROM code, which I tested on a BeagleV-Ahead. This is in Snagboot
+3.1.0. Most of the other commits are fixes, among them one that limits
+<tt class="docutils literal">snagflash</tt> to a <a class="reference external" href="https://github.com/bootlin/snagboot/commit/a824d01214c4">list of known fastboot commands</a>: before, the name given by
+the user could call any public method of the object.</p>
+<p>Elixir is the source browser behind elixir.bootlin.com. My nine commits there are
+small. They fix, among other things, a crash when autocompletion finds nothing, a
+query handle left open and test paths broken by an earlier move.</p>
+</div>
+<div class="section" id="retro-gaming-hdmi-on-a-handheld">
+<h2>Retro gaming: HDMI on a handheld</h2>
+<p>On an Anbernic RG353M, a game could not use a television plugged in after boot.
+RetroArch could not drive a display that nothing had set up yet, and did not
+follow one that was unplugged. The project committed both changes, <a class="reference external" href="https://github.com/libretro/RetroArch/commit/4c80d2aab0b1">the first</a>
+and <a class="reference external" href="https://github.com/libretro/RetroArch/commit/69d1b857a2a2">the second</a>, with me as co-author. <a class="reference external" href="https://tprrt.tupi.fr/hdmi-hotplug-recalbox-rg353m-retroarch.html">Another article</a> explains how I found
+the two problems.</p>
+<p>In Recalbox, three commits for the power button of the same family of consoles
+are on the 10.1.2 release branch.</p>
+</div>
+
+                <div class="clear"></div>
+
+                <div class="info">
+                    <a href="https://tprrt.tupi.fr/open-source-contributions-2026.html">posted at 11:00</a>
+                    &nbsp;&middot;&nbsp;4 min read
+                    &nbsp;&middot;&nbsp;<a href="https://tprrt.tupi.fr/category/free-software.html" rel="tag">Free Software</a>
+                    &nbsp;&middot;
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/linux.html" class="tags">linux</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/u-boot.html" class="tags">u-boot</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/yocto.html" class="tags selected">yocto</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/openembedded.html" class="tags">openembedded</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/risc-v.html" class="tags">risc-v</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/snagboot.html" class="tags">snagboot</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/elixir.html" class="tags">elixir</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/retroarch.html" class="tags">retroarch</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/recalbox.html" class="tags">recalbox</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/open-source.html" class="tags">open-source</a>
+                    &nbsp;<a href="https://tprrt.tupi.fr/tag/article.html" class="tags">article</a>
+                </div>
+            </article>            <h4 class="date">May 13, 2026</h4>
 
             <article class="post">
                 <h2 class="title">

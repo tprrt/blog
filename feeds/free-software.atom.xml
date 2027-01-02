@@ -1,5 +1,140 @@
 <?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom"><title>Tprrt's Blog - Free Software</title><link href="https://tprrt.tupi.fr/" rel="alternate"/><link href="https://tprrt.tupi.fr/feeds/free-software.atom.xml" rel="self"/><id>https://tprrt.tupi.fr/</id><updated>2027-01-02T10:03:35.654749+01:00</updated><subtitle>Embedded Linux, Zephyr RTOS, open-source hardware, Linux gaming, retro gaming, and competitive fitness</subtitle><entry><title>Capitole du Libre 2026: the CFP is open</title><link href="https://tprrt.tupi.fr/capitole-du-libre-2026-cfp.html" rel="alternate"/><published>2026-05-26T12:00:00+02:00</published><updated>2027-01-02T10:03:35.654749+01:00</updated><author><name>tperrot</name></author><id>tag:tprrt.tupi.fr,2026-05-26:/capitole-du-libre-2026-cfp.html</id><summary type="html">&lt;p class="first last"&gt;The Call for Proposals for Capitole du Libre 2026 is open. Submissions close on July 20, 2026.&lt;/p&gt;
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Tprrt's Blog - Free Software</title><link href="https://tprrt.tupi.fr/" rel="alternate"/><link href="https://tprrt.tupi.fr/feeds/free-software.atom.xml" rel="self"/><id>https://tprrt.tupi.fr/</id><updated>2027-01-02T11:24:15.433251+01:00</updated><subtitle>Embedded Linux, Zephyr RTOS, open-source hardware, Linux gaming, retro gaming, and competitive fitness</subtitle><entry><title>My Open-Source Contributions, 2026</title><link href="https://tprrt.tupi.fr/open-source-contributions-2026.html" rel="alternate"/><published>2027-01-02T11:00:00+01:00</published><updated>2027-01-02T11:24:15.433251+01:00</updated><author><name>tperrot</name></author><id>tag:tprrt.tupi.fr,2027-01-02:/open-source-contributions-2026.html</id><summary type="html">&lt;p class="first last"&gt;83 commits landed upstream in 2026: a Linux driver series that took
+ten versions, a U-Boot crash fix, BitBake's npm fetchers, the SiFive
+RISC-V layers, Snagboot, Elixir and HDMI hotplug in RetroArch.&lt;/p&gt;
+</summary><content type="html">&lt;p&gt;In 2026, 83 of my commits landed in the repositories below. I counted commits
+merged between 1 January and 31 December, whatever the year they were written.&lt;/p&gt;
+&lt;table border="1" class="docutils"&gt;
+&lt;colgroup&gt;
+&lt;col width="75%" /&gt;
+&lt;col width="25%" /&gt;
+&lt;/colgroup&gt;
+&lt;thead valign="bottom"&gt;
+&lt;tr&gt;&lt;th class="head"&gt;Project&lt;/th&gt;
+&lt;th class="head"&gt;Commits&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody valign="top"&gt;
+&lt;tr&gt;&lt;td&gt;Linux&lt;/td&gt;
+&lt;td&gt;5&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;U-Boot&lt;/td&gt;
+&lt;td&gt;3&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;openembedded-core&lt;/td&gt;
+&lt;td&gt;7&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;BitBake&lt;/td&gt;
+&lt;td&gt;6&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meta-selinux&lt;/td&gt;
+&lt;td&gt;3&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meta-virtualization&lt;/td&gt;
+&lt;td&gt;2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meta-openembedded&lt;/td&gt;
+&lt;td&gt;1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;meta-sifive&lt;/td&gt;
+&lt;td&gt;15&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;freedom-u-sdk&lt;/td&gt;
+&lt;td&gt;15&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Snagboot&lt;/td&gt;
+&lt;td&gt;12&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Elixir&lt;/td&gt;
+&lt;td&gt;9&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Recalbox (release branch)&lt;/td&gt;
+&lt;td&gt;3&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;RetroArch (as co-author)&lt;/td&gt;
+&lt;td&gt;2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Three more are in U-Boot's &lt;tt class="docutils literal"&gt;next&lt;/tt&gt; branch. The &lt;a class="reference external" href="https://tprrt.tupi.fr/pages/contributions.html"&gt;contributions page&lt;/a&gt; has the
+totals for all years.&lt;/p&gt;
+&lt;div class="section" id="linux-ten-versions-for-one-microcontroller"&gt;
+&lt;h2&gt;Linux: ten versions for one microcontroller&lt;/h2&gt;
+&lt;p&gt;The AAEON SRG-IMX8P board has a microcontroller on I2C that provides GPIOs and
+a watchdog. The series adds its &lt;a class="reference external" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=001731afc45c"&gt;MFD driver&lt;/a&gt;, a &lt;a class="reference external" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=10237675f88d"&gt;GPIO driver&lt;/a&gt;, a &lt;a class="reference external" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7f99cacfe279"&gt;watchdog
+driver&lt;/a&gt; and the device tree bindings. I wrote the drivers with Jérémie
+Dautheribes.&lt;/p&gt;
+&lt;p&gt;The first version went out on 12 December 2025 as eight patches, the tenth on
+20 November 2026 as five. Lee Jones applied it a week later. It reached Linus
+Torvalds' tree after v7.4 was tagged, so it will ship in the next
+release.&lt;/p&gt;
+&lt;p&gt;Two details of the hardware shaped the code:&lt;/p&gt;
+&lt;ul class="simple"&gt;
+&lt;li&gt;The microcontroller wants a STOP between a command and its response, so a read
+is two I2C transfers. Both run under the bus lock, or another device's
+transfer could land in between.&lt;/li&gt;
+&lt;li&gt;Its watchdog expires after 25 seconds, and that cannot be changed. The kernel
+pings it in the background to offer a default timeout of 240 seconds.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/div&gt;
+&lt;div class="section" id="u-boot-a-backlight-that-reset-the-board"&gt;
+&lt;h2&gt;U-Boot: a backlight that reset the board&lt;/h2&gt;
+&lt;p&gt;On a 32-bit STM32 timer, the PWM driver computed its divisor as the largest
+counter value plus one, in 32 bits. The sum wrapped to zero, and setting up a
+backlight on such a timer reset the board. &lt;a class="reference external" href="https://github.com/u-boot/u-boot/commit/50eeecaf6229"&gt;The fix&lt;/a&gt; does the division in 64
+bits.&lt;/p&gt;
+&lt;p&gt;Two smaller fixes landed in October. The &lt;tt class="docutils literal"&gt;mvneta&lt;/tt&gt; network driver never gave
+back the descriptor of an &lt;a class="reference external" href="https://github.com/u-boot/u-boot/commit/e8aa87c578b9"&gt;oversized frame&lt;/a&gt;, which blocked its receive queue.
+&lt;tt class="docutils literal"&gt;mtest&lt;/tt&gt; now refuses a range whose start and end are equal.&lt;/p&gt;
+&lt;p&gt;&lt;a class="reference external" href="https://github.com/u-boot/u-boot/commit/bab6676d0e1a"&gt;BeagleV-Ahead support&lt;/a&gt; is in &lt;tt class="docutils literal"&gt;next&lt;/tt&gt;, with its documentation and the
+single-rank memory setup the board needs.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class="section" id="yocto-and-openembedded"&gt;
+&lt;h2&gt;Yocto and OpenEmbedded&lt;/h2&gt;
+&lt;p&gt;&lt;strong&gt;npm in BitBake.&lt;/strong&gt; The &lt;tt class="docutils literal"&gt;npm&lt;/tt&gt; and &lt;tt class="docutils literal"&gt;npmsw&lt;/tt&gt; fetchers had been disabled because
+&lt;tt class="docutils literal"&gt;npm&lt;/tt&gt; took its checksums from the registry. Whoever controls the registry
+controls both the archive and its checksum, so the check proved nothing. &lt;a class="reference external" href="https://git.openembedded.org/bitbake/commit/?id=9e45e00a2009"&gt;They
+are enabled again&lt;/a&gt;, and the &lt;tt class="docutils literal"&gt;npm&lt;/tt&gt; checksums now come from the recipe. The
+tests that were skipped run again.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Crates in BitBake.&lt;/strong&gt; The version check no longer offers a crate version that
+its author has &lt;a class="reference external" href="https://git.openembedded.org/bitbake/commit/?id=0d757e8dfff7"&gt;yanked&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;LTO and build paths.&lt;/strong&gt; With link-time optimization, some objects kept the path
+of the build directory, and the &lt;tt class="docutils literal"&gt;buildpaths&lt;/tt&gt; check failed. I disabled LTO for
+the four recipes where I met it: &lt;tt class="docutils literal"&gt;sqlite3&lt;/tt&gt; in openembedded-core, and
+&lt;tt class="docutils literal"&gt;libsepol&lt;/tt&gt;, &lt;tt class="docutils literal"&gt;libselinux&lt;/tt&gt; and &lt;tt class="docutils literal"&gt;libsemanage&lt;/tt&gt; in meta-selinux.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Packages.&lt;/strong&gt; &lt;tt class="docutils literal"&gt;rasdaemon&lt;/tt&gt; can be installed &lt;a class="reference external" href="https://git.openembedded.org/meta-openembedded/commit/?id=ad75f0da3e81"&gt;without Python&lt;/a&gt;, since the one tool
+that needs it has its own package. meta-virtualization has a recipe for
+&lt;a class="reference external" href="https://git.yoctoproject.org/meta-virtualization/commit/?id=9b278b2a7e19"&gt;fuse-overlayfs-snapshotter&lt;/a&gt;, which lets containerd run where the kernel's
+overlayfs is not available. OpenSBI went to 1.8, 1.8.1, then 1.9.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class="section" id="risc-v-the-sifive-layers"&gt;
+&lt;h2&gt;RISC-V: the SiFive layers&lt;/h2&gt;
+&lt;p&gt;Bootlin maintains meta-sifive and Freedom-U-SDK with SiFive. I prepared two
+releases in 2026: 2026.01, on Yocto Whinlatter and Linux 6.18, and 2026.07 LTS,
+on Wrynose. I wrote &lt;a class="reference external" href="https://bootlin.com/blog/updated-yocto-support-for-sifive-risc-v-platforms-2/"&gt;a post on the Bootlin blog&lt;/a&gt; about what changed since 2022.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class="section" id="tools-snagboot-and-elixir"&gt;
+&lt;h2&gt;Tools: Snagboot and Elixir&lt;/h2&gt;
+&lt;p&gt;Snagboot recovers and flashes boards over USB. It can now start a &lt;a class="reference external" href="https://github.com/bootlin/snagboot/commit/7e0eb1d19ce8"&gt;T-Head
+TH1520&lt;/a&gt; from its ROM code, which I tested on a BeagleV-Ahead. This is in Snagboot
+3.1.0. Most of the other commits are fixes, among them one that limits
+&lt;tt class="docutils literal"&gt;snagflash&lt;/tt&gt; to a &lt;a class="reference external" href="https://github.com/bootlin/snagboot/commit/a824d01214c4"&gt;list of known fastboot commands&lt;/a&gt;: before, the name given by
+the user could call any public method of the object.&lt;/p&gt;
+&lt;p&gt;Elixir is the source browser behind elixir.bootlin.com. My nine commits there are
+small. They fix, among other things, a crash when autocompletion finds nothing, a
+query handle left open and test paths broken by an earlier move.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class="section" id="retro-gaming-hdmi-on-a-handheld"&gt;
+&lt;h2&gt;Retro gaming: HDMI on a handheld&lt;/h2&gt;
+&lt;p&gt;On an Anbernic RG353M, a game could not use a television plugged in after boot.
+RetroArch could not drive a display that nothing had set up yet, and did not
+follow one that was unplugged. The project committed both changes, &lt;a class="reference external" href="https://github.com/libretro/RetroArch/commit/4c80d2aab0b1"&gt;the first&lt;/a&gt;
+and &lt;a class="reference external" href="https://github.com/libretro/RetroArch/commit/69d1b857a2a2"&gt;the second&lt;/a&gt;, with me as co-author. &lt;a class="reference external" href="https://tprrt.tupi.fr/hdmi-hotplug-recalbox-rg353m-retroarch.html"&gt;Another article&lt;/a&gt; explains how I found
+the two problems.&lt;/p&gt;
+&lt;p&gt;In Recalbox, three commits for the power button of the same family of consoles
+are on the 10.1.2 release branch.&lt;/p&gt;
+&lt;/div&gt;
+</content><category term="Free Software"/><category term="linux"/><category term="u-boot"/><category term="yocto"/><category term="openembedded"/><category term="risc-v"/><category term="snagboot"/><category term="elixir"/><category term="retroarch"/><category term="recalbox"/><category term="open-source"/><category term="article"/></entry><entry><title>Capitole du Libre 2026: the CFP is open</title><link href="https://tprrt.tupi.fr/capitole-du-libre-2026-cfp.html" rel="alternate"/><published>2026-05-26T12:00:00+02:00</published><updated>2027-01-02T11:24:15.431491+01:00</updated><author><name>tperrot</name></author><id>tag:tprrt.tupi.fr,2026-05-26:/capitole-du-libre-2026-cfp.html</id><summary type="html">&lt;p class="first last"&gt;The Call for Proposals for Capitole du Libre 2026 is open. Submissions close on July 20, 2026.&lt;/p&gt;
 </summary><content type="html">&lt;p&gt;&lt;a class="reference external" href="https://capitoledulibre.org"&gt;Capitole du Libre&lt;/a&gt; is one of France's largest community-driven Free Software and
 Open Source events. It is held every year in Toulouse, and I have spoken there
 in &lt;a class="reference external" href="https://github.com/tprrt/slides/blob/master/20181117/measured_boot.pdf"&gt;2018&lt;/a&gt;, &lt;a class="reference external" href="https://github.com/tprrt/slides/blob/master/20191116/building_linux.pdf"&gt;2019&lt;/a&gt;, and &lt;a class="reference external" href="https://github.com/tprrt/slides/blob/master/20221020/perrot-yocto-intro.pdf"&gt;2022&lt;/a&gt;. The &lt;strong&gt;2026 edition&lt;/strong&gt; takes place
