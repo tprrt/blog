@@ -3,7 +3,7 @@ Contributions
 =============
 
 :date: 2020-12-31 11:25
-:modified: 2026-12-07 19:58
+:modified: 2027-01-02 10:52
 :tags: blog
 :category: misc
 :slug: contributions
@@ -43,7 +43,7 @@ Upstream projects
      - 1
    * - `Linux <https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/log/?qt=author&q=thomas.perrot>`_
      - patches
-     - 4
+     - 9
    * - `OP-TEE <https://github.com/search?q=repo%3AOP-TEE%2Foptee_os%20%22Signed-off-by%3A%20Thomas%20Perrot%22&type=commits>`_
      - patches
      - 46
