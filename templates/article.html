@@ -1,11 +1,11 @@
 {% extends "!theme/article.html" %}
 
-{% block head %}
-{{ super() }}
+{# The theme emits the tag itself when article.description is set. #}
+{% block description %}
 {% if not article.description %}
 <meta name="description" content="{{ article.summary|striptags|replace('&amp;', '&')|replace('&lt;', '<')|replace('&gt;', '>')|replace('&quot;', '"')|truncate(160) }}" />
 {% endif %}
-{% endblock head %}
+{% endblock description %}
 
 {% block opengraph %}
 {% set social_image = (SITEURL ~ '/' ~ article.og_image.lstrip('/')) if article.og_image else (SITEURL ~ '/' ~ OG_DEFAULT_IMAGE) %}

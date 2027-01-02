@@ -36,7 +36,9 @@
     <link rel="stylesheet" href="{{ SITEURL }}/theme/css/pygments.css" type="text/css" />
     <link rel="stylesheet" href="{{ SITEURL }}/theme/css/print.css" type="text/css" media="print" />
     <meta name="generator" content="Pelican" />
+    {% block description %}
     <meta name="description" content="{{ SITEDESCRIPTION }}" />
+    {% endblock description %}
     <meta name="author" content="{{ AUTHOR }}" />
     <style>
         footer .license-info { margin-top: 0.5em; font-size: 0.9em; }
